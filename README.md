@@ -1,71 +1,199 @@
-# 🤖 AI Engineer Portfolio
+# Ongun Akay — Cloud, DevSecOps & AI Systems Portfolio
 
-> Portfolio of **Ongun Akay** — Senior Full-Stack AI/LLM Engineer.
-> Built with Next.js 15, Vercel AI SDK, and a RAG-powered chat demo.
+Production-grade portfolio and **Chat with My CV** platform for a
+**Senior Cloud, DevSecOps & AI Systems Architect / Engineer**.
 
-[![Next.js](https://img.shields.io/badge/Next.js-15-black?logo=next.js)](https://nextjs.org)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5-blue?logo=typescript)](https://www.typescriptlang.org)
-[![Vercel AI SDK](https://img.shields.io/badge/Vercel_AI_SDK-4-black?logo=vercel)](https://sdk.vercel.ai)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind-3-38bdf8?logo=tailwindcss)](https://tailwindcss.com)
+Built as a TypeScript monorepo: a Next.js 16 frontend, a Fastify 5 API, a shared
+domain package, Gemini as the primary LLM provider, and CI that treats security
+and secret hygiene as first-class checks.
+
+[![CI](https://github.com/ongunakaycom/ai-engineer-portfolio/actions/workflows/ci.yml/badge.svg)](https://github.com/ongunakaycom/ai-engineer-portfolio/actions/workflows/ci.yml)
+[![Security](https://github.com/ongunakaycom/ai-engineer-portfolio/actions/workflows/security.yml/badge.svg)](https://github.com/ongunakaycom/ai-engineer-portfolio/actions/workflows/security.yml)
+[![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js)](https://nextjs.org)
+[![Fastify](https://img.shields.io/badge/Fastify-5-black?logo=fastify)](https://fastify.dev)
+[![Gemini](https://img.shields.io/badge/AI-Gemini-4285F4?logo=google)](https://ai.google.dev)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript)](https://www.typescriptlang.org)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 
 ---
 
-## ✨ Features
+## What this repository demonstrates
 
-- ⚡ **Next.js 15 App Router** — server components, edge runtime, streaming
-- 🧠 **RAG-powered chat** — ask questions about my CV and get streamed answers
-- 🎨 **Tailwind CSS** — clean, responsive, dark-mode ready
-- 🔍 **SEO-first** — schema.org, sitemap, OG tags, robots.txt
-- 🚀 **Deployed on Vercel** — edge functions, instant global delivery
-- 📊 **Vercel Analytics** — pageviews + Core Web Vitals
-- 🔒 **Rate limiting** — Upstash Redis for the chat endpoint
-
----
-
-## 🧱 Tech Stack
-
-| Layer | Tech |
-|---|---|
-| Framework | Next.js 15 (App Router) |
-| Language | TypeScript |
-| Styling | Tailwind CSS |
-| AI SDK | Vercel AI SDK |
-| LLM | Llama 3.3 70B (Groq) / GPT-4o-mini (OpenAI) |
-| Rate limiting | Upstash Redis |
-| Analytics | Vercel Analytics + Speed Insights |
-| Deploy | Vercel |
+- **A real monorepo split** — `/frontend`, `/backend`, `/shared` content and
+  contracts, `/infra` deployment assets, and `/scripts` security tooling.
+- **Production AI engineering** — Gemini-first RAG with retrieval, grounding,
+  citation IDs, prompt-injection constraints, quotas, refunds on failure, and
+  provider abstraction for Vertex AI.
+- **Serious access control** — authenticated sessions, verified email required,
+  disposable-domain blocking, hashed opaque tokens, and atomic server-side
+  daily quotas.
+- **Security by default** — strict CSP and headers, origin validation, bcrypt,
+  rate limits, redacted logs, CodeQL, gitleaks, dependency audit, and a custom
+  secret scanner.
+- **Verifiable quality** — 44 automated tests across both applications, full
+  typecheck, lint, production builds, and live smoke checks.
 
 ---
 
-## 🗂 Project Structure
+## Architecture
 
+```text
+Browser
+   │  HTTPS, same-origin, HttpOnly session cookie
+   ▼
+Next.js 16 frontend (App Router, React 19, Tailwind 4)
+   │  /api/* rewritten server-side to the backend
+   ▼
+Fastify 5 backend
+   ├── Auth: register · verify · login · logout · sessions
+   ├── Abuse controls: disposable domains · rate limits · origin checks
+   ├── Quota: 3 CV questions per user per UTC day (atomic counter)
+   ├── CV RAG: TF-IDF retrieval over structured CV sections
+   ├── Gemini / Vertex AI generation with citations
+   ├── SQLite (WAL) for users, sessions, quota, audit events
+   └── SMTP verification email + info@ongunakay.com signup notification
 ```
+
+The browser never calls the API cross-origin: Next.js rewrites `/api/*` to the
+backend, so the session cookie remains first-party and CORS is unnecessary.
+
+More detail: [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) and
+[SECURITY.md](./SECURITY.md).
+
+---
+
+## Repository layout
+
+```text
 .
-├── app/
-│   ├── layout.tsx           # Root layout (SEO, analytics, nav)
-│   ├── page.tsx             # Home — AI hero
-│   ├── about/page.tsx       # About page
-│   ├── cv/page.tsx          # CV / skills
-│   ├── chat/page.tsx        # RAG chat demo UI
-│   ├── blog/                # Blog (MDX)
-│   ├── api/chat/route.ts    # Streaming LLM endpoint
-│   ├── sitemap.ts           # Auto sitemap
-│   └── robots.ts
-├── components/
-│   ├── Nav.tsx
-│   └── ProjectCard.tsx
-├── lib/
-│   ├── data.ts              # Profile, skills, projects
-│   └── ai.ts                # LLM client setup
-└── public/
+├── frontend/                 # Next.js 16 portfolio + authenticated chat UI
+│   ├── app/                  # Pages, metadata, sitemap, robots, error boundary
+│   ├── components/           # Design system, auth-aware header, chat client
+│   ├── lib/                  # API client, formatting, validation
+│   └── tests/                # Unit tests for client-side logic
+├── backend/                  # Fastify 5 API
+│   ├── src/
+│   │   ├── modules/auth/     # Registration, verification, login, sessions
+│   │   ├── modules/chat/     # RAG orchestration and quota reservation
+│   │   ├── modules/cv/       # Retriever and grounded prompt construction
+│   │   ├── modules/ai/       # Gemini / Vertex AI client abstraction
+│   │   ├── modules/quota/    # Atomic UTC daily quota
+│   │   ├── security/         # Disposable domains, origin policy, email policy
+│   │   ├── services/email/   # SMTP transport, templates, log mode
+│   │   └── db/               # SQLite schema and migrations
+│   └── tests/                # Integration + unit tests (Fastify inject)
+├── shared/                   # API contracts, CV content, profile, projects
+├── infra/                    # Dockerfiles and compose stack
+├── scripts/                  # Repository secret scanner
+├── docs/                     # Architecture notes
+├── .github/workflows/        # CI and security pipelines
+├── SECURITY.md
+└── README.md
 ```
 
 ---
 
-## 🚀 Getting Started
+## Chat with My CV: access control and quota
 
-### 1. Clone & install
+```text
+POST /api/chat
+  │
+  ├─ No session cookie ................................ 401 UNAUTHENTICATED
+  ├─ Expired/unverified session ....................... 401 UNAUTHENTICATED
+  ├─ Origin header not allowed ........................ 403 FORBIDDEN_ORIGIN
+  ├─ Invalid question length .......................... 400 VALIDATION_ERROR
+  ├─ Fourth question today ............................ 429 QUOTA_EXCEEDED
+  ├─ Gemini credentials missing ....................... 503 AI_NOT_CONFIGURED
+  ├─ Gemini/provider failure .......................... 502 AI_PROVIDER_ERROR (quota refunded)
+  └─ Success .......................................... 200 answer + citations + quota
+```
+
+**Daily quota**
+
+- Limit: `DAILY_CV_QUESTION_LIMIT` (default **3**).
+- Scope: per authenticated user, per UTC calendar day.
+- Enforcement: a SQLite transaction with a conditional
+  `UPDATE ... WHERE question_count < limit`, so concurrent requests cannot
+  exceed the limit.
+- Reset: `00:00 UTC`; the API returns the exact `resetAt` instant.
+- Refund: a failed AI generation refunds the reserved question.
+
+**Onboarding and abuse controls**
+
+1. Registration validates the email shape and rejects disposable/temporary
+   domains, including subdomains.
+2. Passwords are bcrypt-hashed; the plaintext is never stored or logged.
+3. A single-use verification token is generated, stored only as SHA-256, and
+   emailed; it expires after 24 hours.
+4. A new verification request invalidates all previous tokens.
+5. Login is blocked until the email is verified.
+6. Verification creates the session and sends a signup notification to
+   `info@ongunakay.com` (configurable with `SIGNUP_NOTIFICATION_EMAIL`).
+7. Onboarding, login, and chat endpoints are rate limited per IP.
+
+---
+
+## Security controls
+
+| Area | Control |
+|---|---|
+| Sessions | 256-bit opaque tokens, SHA-256 at rest, `HttpOnly`, `SameSite=Lax`, `Secure` in production |
+| Passwords | bcrypt cost 12 by default; 10–72 character policy; dummy hash for unknown emails |
+| Email verification | Single-use hashed tokens, 24h expiry, resend invalidation, re-checked domain policy |
+| Disposable email | Built-in blocklist plus `DISPOSABLE_EMAIL_EXTRA_DOMAINS`; parent-domain matching |
+| Quota | Atomic server-side counter; UTC reset; refunds on provider failure |
+| CSRF | Origin allowlist on mutating API requests plus `SameSite` cookies |
+| Transport/content | CSP, HSTS (production), `X-Frame-Options: DENY`, `nosniff`, restrictive permissions policy |
+| Input validation | Zod schemas, 64 KB body limit, strict typecheck, shared length constants |
+| Logging | Pino redaction for cookies, authorization headers, passwords, tokens |
+| CI security | gitleaks, CodeQL, `npm audit --omit=dev`, custom secret scanner, Dependabot |
+| Secrets | Environment-only configuration; no secrets in git; `.env.example` contains placeholders |
+
+---
+
+## Gemini-first AI integration
+
+Gemini is the default and documented provider. No Groq or OpenAI dependency is
+used by the runtime.
+
+```env
+AI_PROVIDER=gemini
+GEMINI_API_KEY=<your-google-ai-studio-key>
+GEMINI_MODEL=gemini-2.5-flash
+AI_TEMPERATURE=0.2
+AI_MAX_OUTPUT_TOKENS=900
+```
+
+Vertex AI is supported without changing application code:
+
+```env
+AI_PROVIDER=vertex
+GOOGLE_CLOUD_PROJECT=<your-project-id>
+GOOGLE_CLOUD_LOCATION=us-central1
+# Uses Application Default Credentials
+```
+
+If no credentials are present, the API starts normally and `/api/chat` returns
+`503 AI_NOT_CONFIGURED` instead of failing on the first user request.
+
+The RAG layer is deterministic and local: the CV is split into structured
+sections, ranked with TF-IDF, and the top five chunks are supplied to Gemini
+with a strict system instruction. Answers include citation IDs that link back to
+the CV sections used as grounding.
+
+---
+
+## Getting started
+
+### Prerequisites
+
+- Node.js **22+**
+- npm **10+**
+- A Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey)
+  (or Vertex AI credentials)
+- SMTP credentials for real verification email (optional locally)
+
+### 1. Install
 
 ```bash
 git clone https://github.com/ongunakaycom/ai-engineer-portfolio.git
@@ -73,76 +201,243 @@ cd ai-engineer-portfolio
 npm install
 ```
 
-### 2. Set up environment
-
-Create `.env.local`:
+### 2. Configure
 
 ```bash
-GROQ_API_KEY=gsk_xxxxxxxxxxxx
-# Optional
-# OPENAI_API_KEY=sk-xxxxxxxxxxxx
+cp backend/.env.example backend/.env
+cp frontend/.env.example frontend/.env.local
 ```
 
-Get a **free** Groq key → https://console.groq.com/keys
+Set at minimum:
 
-### 3. Run dev server
+```env
+# backend/.env
+GEMINI_API_KEY=<your-key>
+APP_ORIGIN=http://localhost:3000
+EMAIL_DELIVERY_MODE=log   # local: verification link is printed and returned in dev
+```
+
+For real email, set `EMAIL_DELIVERY_MODE=smtp` and provide `SMTP_HOST`,
+`SMTP_PORT`, `SMTP_USER`, and `SMTP_PASS`. Production must use SMTP so users can
+complete verification.
+
+### 3. Run
 
 ```bash
 npm run dev
-# → http://localhost:3000
 ```
 
-### 4. Deploy
+- Frontend: <http://localhost:3000>
+- Backend: <http://localhost:4000>
+- Health: <http://localhost:4000/api/health>
+
+The frontend proxies `/api/*` to `BACKEND_URL` (default `http://localhost:4000`).
+
+### 4. Try the flow
+
+1. Open `/register` and create an account with a durable email domain.
+2. In local log mode, open the verification link returned by the API or printed
+   in the backend log.
+3. Ask up to three questions at `/chat`; the fourth returns `429`.
+
+---
+
+## Environment variables
+
+### Backend
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `NODE_ENV` | `development` | `development`, `test`, or `production` |
+| `PORT` / `HOST` | `4000` / `0.0.0.0` | API bind address |
+| `DATABASE_PATH` | `./data/portfolio.db` | SQLite path (`:memory:` for tests) |
+| `APP_ORIGIN` | `http://localhost:3000` | Verification links, CSRF origin, cookie policy |
+| `ADDITIONAL_ALLOWED_ORIGINS` | empty | Extra comma-separated origins |
+| `TRUST_PROXY` | `false` | Enable behind a trusted reverse proxy |
+| `SESSION_COOKIE_NAME` | `portfolio_session` | Cookie name |
+| `SESSION_TTL_DAYS` | `7` | Session lifetime |
+| `COOKIE_SECURE` | production-derived | Force secure cookies |
+| `BCRYPT_ROUNDS` | `12` | Password hashing cost |
+| `VERIFICATION_TOKEN_TTL_HOURS` | `24` | Verification link lifetime |
+| `DAILY_CV_QUESTION_LIMIT` | `3` | Questions per user per UTC day |
+| `DISPOSABLE_EMAIL_EXTRA_DOMAINS` | empty | Extra blocked domains |
+| `AI_PROVIDER` | `gemini` | `gemini` or `vertex` |
+| `GEMINI_API_KEY` | empty | Gemini Developer API key |
+| `GEMINI_MODEL` | `gemini-2.5-flash` | Model ID |
+| `GOOGLE_CLOUD_PROJECT` | empty | Vertex AI project |
+| `GOOGLE_CLOUD_LOCATION` | `us-central1` | Vertex AI location |
+| `AI_TEMPERATURE` / `AI_MAX_OUTPUT_TOKENS` | `0.2` / `900` | Generation controls |
+| `EMAIL_DELIVERY_MODE` | `log` unless SMTP set | `smtp` or `log` |
+| `EMAIL_FROM` | portfolio sender | From address |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_SECURE` | empty / `587` / `false` | SMTP transport |
+| `SMTP_USER` / `SMTP_PASS` | empty | SMTP credentials |
+| `SIGNUP_NOTIFICATION_EMAIL` | `info@ongunakay.com` | Verified-signup notification recipient |
+| `SIGNUP_NOTIFICATIONS_ENABLED` | `true` | Toggle owner notification |
+| `RATE_LIMIT_MAX` | `120` | Global requests/minute/IP |
+| `AUTH_RATE_LIMIT_MAX` | `10` | Auth requests/minute/IP |
+| `CHAT_RATE_LIMIT_MAX` | `10` | Chat requests/minute/IP |
+
+### Frontend
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `BACKEND_URL` | `http://localhost:4000` | Server-side rewrite target |
+| `NEXT_PUBLIC_SITE_URL` | `https://ongunakay.com` | Canonical URL, sitemap, metadata |
+
+---
+
+## API reference
+
+All responses are JSON. Errors use:
+
+```json
+{ "error": { "code": "QUOTA_EXCEEDED", "message": "...", "details": { "quota": {} } } }
+```
+
+| Method | Path | Auth | Success | Notes |
+|---|---|---|---|---|
+| `GET` | `/api/health` | No | `200` | Service/version/timestamp |
+| `GET` | `/api/cv` | No | `200` | Public structured CV |
+| `POST` | `/api/auth/register` | No | `201` | Creates unverified user, sends email |
+| `POST` | `/api/auth/verify-email` | No | `200` | Consumes token, creates session, notifies owner |
+| `POST` | `/api/auth/resend-verification` | No | `202` | Generic response to avoid enumeration |
+| `POST` | `/api/auth/login` | No | `200` | Requires verified email |
+| `GET` | `/api/auth/session` | Cookie | `200` | Returns user or `null` |
+| `POST` | `/api/auth/logout` | Cookie | `200` | Revokes session and clears cookie |
+| `GET` | `/api/chat/quota` | Cookie | `200` | Limit, used, remaining, resetAt |
+| `POST` | `/api/chat` | Cookie | `200` | Answer, model, citations, quota |
+
+Important status codes: `400` validation, `401` unauthenticated, `403`
+unverified/forbidden origin, `409` existing account, `422` disposable email,
+`429` quota or rate limit, `502` provider failure, `503` AI not configured.
+
+---
+
+## Testing and verification
 
 ```bash
-npm i -g vercel
-vercel link
-vercel env add GROQ_API_KEY
-vercel --prod
+npm run secret:scan   # tracked-file credential scan
+npm run lint          # ESLint across workspaces
+npm run typecheck     # TypeScript across workspaces
+npm run test          # 27 backend + 17 frontend tests
+npm run build         # tsup backend + Next.js production build
+npm run verify        # all of the above in order
 ```
 
----
+Backend tests use Fastify's `inject()` with an in-memory SQLite database, a
+captured in-memory email service, and a fake Gemini client. They cover:
 
-## 🧠 How the RAG chat works
+- disposable domain rejection (including subdomains),
+- unverified login rejection,
+- verification, replay rejection, resend invalidation,
+- owner notification sent exactly once,
+- unauthenticated chat/quota `401`,
+- exactly three questions then `429`,
+- quota refund on provider failure,
+- `503` when AI credentials are missing,
+- per-user quota isolation,
+- origin policy, CV retrieval quality, UTC reset boundaries, and config validation.
 
-The `/chat` page demonstrates a minimal **RAG (Retrieval-Augmented Generation)** pipeline:
-
-1. User asks a question in natural language
-2. Server injects structured context (profile, skills, projects) into the system prompt
-3. LLM streams a grounded answer back via the Vercel AI SDK
-4. Response arrives token-by-token using edge runtime
-
-Future improvements: vector embeddings, hybrid search, re-ranking, evaluation with Ragas.
-
----
-
-## 📌 Roadmap
-
-- [x] Next.js 15 + Tailwind scaffold
-- [x] SEO metadata + schema.org
-- [x] Streaming AI chat demo
-- [ ] Vector-store-backed RAG (pgvector)
-- [ ] MCP server integration
-- [ ] Blog with MDX
-- [ ] Rate limiting with Upstash
-- [ ] OG image generation
+Frontend tests cover quota countdown formatting, date/time display, registration,
+login, and question validation.
 
 ---
 
-## 👨‍💻 About Me
+## CI/CD
 
-I'm **Ongun Akay**, a Senior Full-Stack Engineer specializing in AI/LLM integration.
-I bridge traditional software engineering with modern AI systems — shipping production
-RAG pipelines, agentic workflows, and LLM-powered apps.
+`.github/workflows/ci.yml` runs on every push and pull request:
 
-- 🌐 Website → [ongunakay.com](https://ongunakay.com)
-- 💻 GitHub → [github.com/ongunakaycom](https://github.com/ongunakaycom)
-- 🔗 LinkedIn → [linkedin.com/in/ongunakay](https://linkedin.com/in/ongunakay)
-- ✉️ Email → info@ongunakay.com
+1. `npm ci`
+2. `npm run secret:scan`
+3. `npm run lint`
+4. `npm run typecheck`
+5. `npm run test`
+6. `npm run build`
+
+`.github/workflows/security.yml` adds:
+
+- **gitleaks** full-history secret scanning,
+- **npm audit --omit=dev --audit-level=high**,
+- **CodeQL** for JavaScript/TypeScript,
+- a weekly schedule.
+
+Dependabot groups npm and GitHub Actions updates weekly. No credentials are
+stored in the repository; CI uses GitHub-provided tokens and optional secrets.
 
 ---
 
-## 📄 License
+## Deployment
 
-MIT — see [LICENSE](./LICENSE) for details.
+### Vercel frontend + managed backend
+
+1. Deploy `backend` to a container host (Fly.io, Railway, ECS, Cloud Run, or a
+   VM) with a persistent volume for `DATABASE_PATH`.
+2. Set backend secrets: `GEMINI_API_KEY`, SMTP credentials, `APP_ORIGIN`, and
+   `TRUST_PROXY=true`.
+3. Set `BACKEND_URL` in the Vercel project to the backend's private/public URL
+   and deploy `frontend`. Next.js rewrites are compiled at build time, so set
+   `BACKEND_URL` before building.
+4. Ensure the frontend origin is listed in `APP_ORIGIN`.
+
+### Docker Compose
+
+```bash
+cd infra
+GEMINI_API_KEY=<key> SMTP_HOST=<host> SMTP_USER=<user> SMTP_PASS=<pass> \
+  docker compose up --build
 ```
+
+- Frontend: <http://localhost:3000>
+- Backend: <http://localhost:4000>
+- SQLite data persists in the `portfolio-data` volume.
+
+### Operations
+
+- **Backups** — snapshot the SQLite volume before deployments or schema changes.
+- **Quota resets** — automatic at 00:00 UTC; no cron required.
+- **Verification email** — monitor SMTP failures in logs; users can request a
+  resend from the login screen.
+- **Audit trail** — `audit_events` records registration, verification, login,
+  logout, and failed-login events without storing passwords or tokens.
+- **Key rotation** — rotate Gemini and SMTP credentials in the secret store and
+  redeploy; no application changes required.
+
+---
+
+## Design decisions
+
+| Decision | Rationale |
+|---|---|
+| SQLite (WAL) | Zero external infrastructure for a small dataset; atomic transactions for quota. Easy to replace behind services. |
+| TF-IDF retrieval | Nine structured CV sections do not justify a vector database. Deterministic, testable, fast, and fully offline. |
+| Server-side Next rewrite | First-party cookie, no CORS, no token in browser storage. |
+| Opaque sessions | Revocable server-side, no JWT invalidation problem. |
+| Quota before generation | Prevents cost abuse; refunds keep the UX fair on provider failure. |
+| Shared TypeScript package | One contract and one CV source for both apps, with compile-time safety. |
+| No chat history | Minimises PII retention; quota and audit metadata cover abuse detection. |
+
+---
+
+## Roadmap
+
+- [ ] Optional embedding retrieval behind the existing `CvRetriever` interface.
+- [ ] Postgres adapter and repository layer for horizontal scale.
+- [ ] Admin view for audit events and quota anomalies.
+- [ ] SSO (OIDC) alongside email/password.
+- [ ] Evaluation dashboard for grounding, refusal quality, latency, and cost.
+- [ ] Rate-limit backing store (Redis) for multi-instance deployments.
+
+---
+
+## Contact
+
+**Ongun Akay** — Senior Cloud, DevSecOps & AI Systems Architect / Engineer
+
+- Website: [ongunakay.com](https://ongunakay.com)
+- GitHub: [github.com/ongunakaycom](https://github.com/ongunakaycom)
+- LinkedIn: [linkedin.com/in/ongunakay](https://linkedin.com/in/ongunakay)
+- Email: [info@ongunakay.com](mailto:info@ongunakay.com)
+
+## License
+
+MIT — see [LICENSE](./LICENSE).
