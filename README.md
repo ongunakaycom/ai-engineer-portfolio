@@ -374,9 +374,10 @@ stored in the repository; CI uses GitHub-provided tokens and optional secrets.
    VM) with a persistent volume for `DATABASE_PATH`.
 2. Set backend secrets: `GEMINI_API_KEY`, SMTP credentials, `APP_ORIGIN`, and
    `TRUST_PROXY=true`.
-3. Set `BACKEND_URL` in the Vercel project to the backend's private/public URL
-   and deploy `frontend`. Next.js rewrites are compiled at build time, so set
-   `BACKEND_URL` before building.
+3. Set the Vercel project **Root Directory** to `frontend` (this repository is
+   already configured that way) and set `BACKEND_URL` to the backend's
+   private/public URL, then deploy. Next.js rewrites are compiled at build
+   time, so set `BACKEND_URL` before building.
 4. Ensure the frontend origin is listed in `APP_ORIGIN`.
 
 ### Docker Compose
