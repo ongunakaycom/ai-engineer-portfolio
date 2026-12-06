@@ -10,9 +10,9 @@ export const PROFILE = {
   title: "Senior Cloud, DevSecOps & AI Systems Architect / Engineer",
   shortTitle: "Cloud · DevSecOps · AI Systems",
   tagline:
-    "I design secure, resilient cloud platforms and production AI systems — from zero-trust infrastructure to retrieval-augmented applications powered by Gemini.",
+    "I design secure, resilient Google Cloud platforms and governed production AI systems — from Terraform foundations and zero-trust CI/CD to deterministic retrieval and measured Gemini workloads.",
   summary:
-    "Over a decade building and operating cloud platforms, secure software supply chains, and AI-enabled systems for high-traffic and regulated environments. I connect architecture, security, and delivery: Terraform and policy-as-code foundations, Kubernetes platforms, CI/CD guardrails, and LLM systems with measurable quality, cost, and latency.",
+    "Over a decade building and operating cloud platforms, secure software supply chains, and AI-enabled systems for high-traffic and regulated environments. I connect architecture, security, and economics: GCP landing zones, Terraform and policy-as-code foundations, zero-trust delivery, Kubernetes platforms, FinOps discipline, and governed LLM systems with measurable quality, cost, and latency.",
   location: "Remote · Europe / Global",
   availability: "Open to senior architecture, platform security, and AI engineering engagements",
   email: "info@ongunakay.com",
@@ -20,16 +20,19 @@ export const PROFILE = {
   github: "https://github.com/ongunakaycom",
   linkedin: "https://linkedin.com/in/ongunakay",
   knowsAbout: [
+    "Google Cloud Platform",
     "Cloud Architecture",
     "DevSecOps",
     "Platform Engineering",
     "AI Systems Engineering",
-    "Google Gemini",
-    "Retrieval-Augmented Generation",
-    "Kubernetes",
     "Terraform",
-    "Zero Trust Security",
+    "FinOps",
+    "Zero-Trust CI/CD",
+    "Kubernetes",
     "Software Supply Chain Security",
+    "AI Governance",
+    "Deterministic Retrieval",
+    "Google Gemini",
     "Observability",
     "TypeScript",
   ],
@@ -42,7 +45,7 @@ export const IMPACT_METRICS = [
   },
   {
     value: "34%",
-    label: "Cloud run-cost reduction through architecture and rightsizing",
+    label: "Cloud run-cost reduction through FinOps and rightsizing",
   },
   {
     value: "60%",
@@ -59,10 +62,11 @@ export const CAPABILITY_GROUPS = [
     title: "Cloud & Platform Architecture",
     icon: "cloud",
     items: [
-      "AWS, Azure, and Google Cloud landing zones",
-      "Kubernetes, EKS, AKS, and GKE platform engineering",
+      "Google Cloud landing zones, org policies, and VPC Service Controls",
+      "GKE platform engineering with workload identity and network policy",
       "Terraform, OpenTofu, Helm, and GitOps delivery",
-      "Multi-region resilience, DR, and cost governance",
+      "FinOps: unit economics, budgets, rightsizing, and commitment planning",
+      "Multi-region resilience, disaster recovery, and cost governance",
     ],
   },
   {
@@ -70,7 +74,8 @@ export const CAPABILITY_GROUPS = [
     icon: "shield",
     items: [
       "Zero-trust identity, network segmentation, and least privilege",
-      "SAST, DAST, SCA, IaC scanning, and SBOM attestation",
+      "Zero-trust CI/CD with OIDC federation and short-lived credentials",
+      "SAST, DAST, SCA, IaC scanning, SBOM, and SLSA provenance",
       "Policy-as-code with OPA, Conftest, and Kyverno",
       "Threat modelling, incident response, and audit readiness",
     ],
@@ -80,9 +85,9 @@ export const CAPABILITY_GROUPS = [
     icon: "spark",
     items: [
       "Gemini API and Vertex AI integration patterns",
-      "Retrieval-augmented generation with grounded citations",
+      "Deterministic retrieval with citation-enforced grounding",
       "Evaluation harnesses, guardrails, and prompt versioning",
-      "Token, latency, and per-user quota governance",
+      "Governed model routing, token budgets, and per-user quotas",
     ],
   },
   {
@@ -112,7 +117,7 @@ export const PROJECTS: Project[] = [
     slug: "chat-with-my-cv",
     name: "Chat with My CV",
     description:
-      "A Gemini-powered retrieval-augmented assistant grounded in this CV. Authenticated sessions, a strict three-question daily quota, disposable-email blocking, and verified-email onboarding.",
+      "A governed Gemini assistant grounded deterministically in this CV. Authenticated sessions, a strict three-question daily quota, disposable-email blocking, verified-email onboarding, and citation-enforced answers.",
     stack: ["Next.js", "Fastify", "Gemini", "SQLite", "TypeScript"],
     demo: "/chat",
     repo: "https://github.com/ongunakaycom/ai-engineer-portfolio",
@@ -120,18 +125,18 @@ export const PROJECTS: Project[] = [
   },
   {
     slug: "secure-landing-zone",
-    name: "Secure Multi-Account Landing Zone",
+    name: "Secure GCP Landing Zone",
     description:
-      "Terraform and policy-as-code foundation for regulated workloads: account vending, centralized logging, guardrails, and break-glass access with full audit trails.",
-    stack: ["AWS", "Terraform", "OPA", "Kubernetes", "GitHub Actions"],
+      "Terraform and policy-as-code foundation for regulated workloads on Google Cloud: project vending, org policies, VPC Service Controls, centralized logging, and break-glass access with full audit trails.",
+    stack: ["Google Cloud", "Terraform", "OPA", "GKE", "GitHub Actions"],
     repo: "https://github.com/ongunakaycom",
     highlight: true,
   },
   {
     slug: "ai-gateway",
-    name: "Zero-Trust AI Gateway",
+    name: "Governed AI Gateway",
     description:
-      "A provider-agnostic gateway for production LLM traffic with authentication, quotas, prompt-injection controls, redaction, and per-tenant cost attribution.",
+      "A provider-agnostic gateway for production LLM traffic with authentication, quotas, prompt-injection controls, redaction, evaluation hooks, and per-tenant cost attribution.",
     stack: ["TypeScript", "Fastify", "Redis", "OpenTelemetry", "Gemini"],
     repo: "https://github.com/ongunakaycom",
     highlight: true,
