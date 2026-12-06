@@ -1,0 +1,40 @@
+app = "ongunakay-portfolio-api"
+primary_region = "fra"
+
+[build]
+  dockerfile = "infra/backend.Dockerfile"
+
+[env]
+  NODE_ENV = "production"
+  PORT = "4000"
+  HOST = "0.0.0.0"
+  DATABASE_PATH = "/app/data/portfolio.db"
+  TRUST_PROXY = "true"
+  APP_ORIGIN = "https://ai-engineer-portfolio-plum.vercel.app"
+  ADDITIONAL_ALLOWED_ORIGINS = "https://ongunakay.com,https://www.ongunakay.com"
+  SIGNUP_NOTIFICATION_EMAIL = "info@ongunakay.com"
+  EMAIL_FROM = "Ongun Akay Portfolio <no-reply@ongunakay.com>"
+  GEMINI_MODEL = "gemini-2.5-flash"
+
+[http_service]
+  internal_port = 4000
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [http_service.concurrency]
+    type = "requests"
+    hard_limit = 100
+    soft_limit = 80
+
+[[http_service.checks]]
+  grace_period = "10s"
+  interval = "30s"
+  method = "GET"
+  timeout = "5s"
+  path = "/api/health"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

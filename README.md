@@ -368,17 +368,36 @@ stored in the repository; CI uses GitHub-provided tokens and optional secrets.
 
 ## Deployment
 
-### Vercel frontend + managed backend
+### Backend on Fly.io
 
-1. Deploy `backend` to a container host (Fly.io, Railway, ECS, Cloud Run, or a
-   VM) with a persistent volume for `DATABASE_PATH`.
-2. Set backend secrets: `GEMINI_API_KEY`, SMTP credentials, `APP_ORIGIN`, and
-   `TRUST_PROXY=true`.
-3. Set the Vercel project **Root Directory** to `frontend` (this repository is
-   already configured that way) and set `BACKEND_URL` to the backend's
-   private/public URL, then deploy. Next.js rewrites are compiled at build
-   time, so set `BACKEND_URL` before building.
-4. Ensure the frontend origin is listed in `APP_ORIGIN`.
+`fly.toml` and `.dockerignore` are committed, so the backend can be deployed
+with a persistent SQLite volume:
+
+```bash
+flyctl apps create ongunakay-portfolio-api
+flyctl volumes create portfolio_data --region fra --size 1 --app ongunakay-portfolio-api
+flyctl secrets set --app ongunakay-portfolio-api \
+  GEMINI_API_KEY=<key> \
+  EMAIL_DELIVERY_MODE=smtp SMTP_HOST=<host> SMTP_PORT=587 \
+  SMTP_USER=<user> SMTP_PASS=<pass>
+flyctl deploy --config fly.toml --ha=false --remote-only
+```
+
+`APP_ORIGIN`, `DATABASE_PATH=/app/data/portfolio.db`, and `TRUST_PROXY` are set
+in `fly.toml`. The health check is `GET /api/health`.
+
+### Vercel frontend
+
+1. Set the project **Root Directory** to `frontend` (already configured for
+   this repository).
+2. Set `BACKEND_URL` to the public backend origin
+   (for example `https://ongunakay-portfolio-api.fly.dev`) for Production,
+   Preview, and Development, then redeploy. Next.js rewrites are compiled at
+   build time, so the variable must be present before building.
+3. Ensure the public site origin is listed in `APP_ORIGIN` or
+   `ADDITIONAL_ALLOWED_ORIGINS` on the backend.
+4. Production deployments are public; preview deployments remain behind Vercel
+   Authentication.
 
 ### Docker Compose
 
