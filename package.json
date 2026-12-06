@@ -29,7 +29,7 @@
     "verify": "npm run secret:scan && npm run lint && npm run typecheck && npm run test && npm run build"
   },
   "devDependencies": {
-    "concurrently": "^9.2.1"
+    "concurrently": "^10.1.0"
   },
   "allowScripts": {
     "better-sqlite3@13.2.0": true,
