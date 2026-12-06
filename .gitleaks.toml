@@ -1,0 +1,11 @@
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Documentation and local-only example files contain placeholders, not secrets."
+paths = [
+  '''\.env\.example$''',
+  '''README\.md$''',
+  '''package-lock\.json$''',
+  '''docs/.*\.md$''',
+]
