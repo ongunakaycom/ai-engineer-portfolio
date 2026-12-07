@@ -35,6 +35,7 @@ export function registerAuthRoutes(
       return reply.code(201).send({
         message: "Account created. Check your inbox to verify your email address.",
         verificationRequired: true,
+        emailDelivered: result.emailDelivered,
         ...(result.devVerificationUrl
           ? { devVerificationUrl: result.devVerificationUrl }
           : {}),

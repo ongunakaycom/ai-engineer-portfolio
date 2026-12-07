@@ -47,6 +47,22 @@ class LogEmailService implements EmailService {
   }
 }
 
+/**
+ * Nodemailer surfaces SMTP failures as errors carrying the server response.
+ * Copy only those transport details so the log line stays readable and never
+ * contains SMTP credentials.
+ */
+function smtpErrorDetails(error: unknown): Record<string, unknown> {
+  if (!error || typeof error !== "object") return {};
+  const candidate = error as Record<string, unknown>;
+  const details: Record<string, unknown> = {};
+  for (const key of ["code", "errno", "command", "responseCode", "response", "syscall"]) {
+    const value = candidate[key];
+    if (value !== undefined && value !== null) details[key] = value;
+  }
+  return details;
+}
+
 class SmtpEmailService implements EmailService {
   private readonly transporter: Transporter;
 
@@ -76,14 +92,33 @@ class SmtpEmailService implements EmailService {
     html: string;
     replyTo?: string;
   }): Promise<void> {
-    await this.transporter.sendMail({
-      from: this.config.emailFrom,
-      to: options.to,
-      subject: options.subject,
-      text: options.text,
-      html: options.html,
-      replyTo: options.replyTo,
-    });
+    try {
+      await this.transporter.sendMail({
+        from: this.config.emailFrom,
+        to: options.to,
+        subject: options.subject,
+        text: options.text,
+        html: options.html,
+        replyTo: options.replyTo,
+      });
+    } catch (error) {
+      // Log the concrete SMTP rejection (code, responseCode, response) so a
+      // failing deployment is diagnosable from the platform logs alone.
+      this.logger.error(
+        {
+          emailMode: "smtp",
+          smtpHost: this.config.smtpHost,
+          smtpPort: this.config.smtpPort,
+          smtpSecure: this.config.smtpSecure,
+          from: this.config.emailFrom,
+          to: options.to,
+          subject: options.subject,
+          ...smtpErrorDetails(error),
+        },
+        "SMTP delivery failed. The mail server rejected the message.",
+      );
+      throw error;
+    }
   }
 
   async sendVerificationEmail(input: VerificationEmailInput): Promise<void> {
@@ -114,13 +149,30 @@ export function createEmailService(config: AppConfig, logger: EmailLogger): Emai
     if (!config.smtpHost) {
       throw new Error("EMAIL_DELIVERY_MODE=smtp requires SMTP_HOST to be configured.");
     }
+    if (!config.smtpUser || !config.smtpPass) {
+      logger.error(
+        { emailMode: "smtp", smtpHost: config.smtpHost, smtpPort: config.smtpPort },
+        "SMTP_USER or SMTP_PASS is missing. The mail server will reject authentication; set both credentials as app secrets.",
+      );
+    }
+    logger.info(
+      {
+        emailMode: "smtp",
+        smtpHost: config.smtpHost,
+        smtpPort: config.smtpPort,
+        smtpSecure: config.smtpSecure,
+        from: config.emailFrom,
+        signupNotifications: config.signupNotificationsEnabled,
+      },
+      "Email delivery is configured for SMTP.",
+    );
     return new SmtpEmailService(config, logger);
   }
 
   if (config.isProduction) {
     logger.error(
-      { emailMode: "log" },
-      "SMTP is not configured in production. Verification emails will only be written to logs; set SMTP_HOST and SMTP credentials.",
+      { emailMode: "log", smtpHost: config.smtpHost ?? null },
+      "SMTP is not configured in production. Verification emails are only written to logs and users cannot complete registration; set SMTP_HOST, SMTP_USER and SMTP_PASS.",
     );
   }
   return new LogEmailService(config, logger);

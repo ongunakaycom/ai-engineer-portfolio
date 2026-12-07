@@ -27,6 +27,8 @@ export interface AuthResult {
 export interface RegisterResult {
   user: AuthUser;
   devVerificationUrl?: string;
+  /** True only when the verification email was actually handed to an SMTP server. */
+  emailDelivered: boolean;
 }
 
 interface VerificationRow extends UserRow {
@@ -92,6 +94,7 @@ export class AuthService {
         updated_at: now.toISOString(),
       }),
       ...(verification.devUrl ? { devVerificationUrl: verification.devUrl } : {}),
+      emailDelivered: verification.emailDelivered,
     };
   }
 
@@ -225,7 +228,7 @@ export class AuthService {
     userId: string,
     name: string | null,
     now: Date,
-  ): Promise<{ devUrl?: string }> {
+  ): Promise<{ devUrl?: string; emailDelivered: boolean }> {
     const token = createOpaqueToken(32);
     const expiresAt = addHours(now, this.config.verificationTokenTtlHours);
 
@@ -244,6 +247,7 @@ export class AuthService {
 
     const verificationUrl = `${this.config.appOrigin}/verify?token=${encodeURIComponent(token)}`;
 
+    let emailDelivered = false;
     try {
       await this.emailService.sendVerificationEmail({
         to: this.findUserById(userId)?.email ?? "",
@@ -251,17 +255,24 @@ export class AuthService {
         verificationUrl,
         expiresAt,
       });
+      // Only SMTP mode actually delivers; log mode just writes to stdout.
+      emailDelivered = this.config.emailDeliveryMode === "smtp";
     } catch (error) {
       this.logger.error(
-        { err: error, userId },
-        "Failed to send verification email. The user can request a resend.",
+        {
+          err: error,
+          userId,
+          emailMode: this.config.emailDeliveryMode,
+          smtpHost: this.config.smtpHost ?? null,
+        },
+        "Verification email was not delivered. The account stays unverified until a resend succeeds.",
       );
     }
 
     if (!this.config.isProduction && this.config.emailDeliveryMode === "log") {
-      return { devUrl: verificationUrl };
+      return { devUrl: verificationUrl, emailDelivered };
     }
-    return {};
+    return { emailDelivered };
   }
 
   private async notifySignup(user: UserRow, meta: SessionMeta): Promise<void> {
@@ -277,7 +288,12 @@ export class AuthService {
     } catch (error) {
       // A notification failure must never block account activation.
       this.logger.error(
-        { err: error, userId: user.id },
+        {
+          err: error,
+          userId: user.id,
+          emailMode: this.config.emailDeliveryMode,
+          smtpHost: this.config.smtpHost ?? null,
+        },
         "Failed to send the signup notification to the site owner.",
       );
     }

@@ -22,6 +22,17 @@ export class MemoryEmailService implements EmailService {
   }
 }
 
+export class FailingEmailService implements EmailService {
+  readonly verificationAttempts: VerificationEmailInput[] = [];
+
+  async sendVerificationEmail(input: VerificationEmailInput): Promise<void> {
+    this.verificationAttempts.push(input);
+    throw new Error("SMTP delivery failed: 554 Message rejected");
+  }
+
+  async sendSignupNotification(): Promise<void> {}
+}
+
 export class FakeAiClient implements AiClient {
   readonly model = "gemini-test-model";
   readonly calls: AiGenerationInput[] = [];
@@ -68,11 +79,12 @@ export interface TestContext {
 export async function createTestContext(
   options: {
     aiClient?: AiClient | null;
+    emailService?: EmailService;
     configOverrides?: Record<string, string | undefined>;
   } = {},
 ): Promise<TestContext> {
   const config = testConfig(options.configOverrides);
-  const email = new MemoryEmailService();
+  const email = options.emailService ?? new MemoryEmailService();
   const ai = new FakeAiClient();
   const app = await buildApp({
     config,
@@ -80,7 +92,9 @@ export async function createTestContext(
     aiClient: options.aiClient === undefined ? ai : options.aiClient,
     logger: false,
   });
-  return { app, email, ai, config };
+  // Callers that pass a custom service use their own reference; the shared
+  // context keeps the memory-service type for the standard tests.
+  return { app, email: email as MemoryEmailService, ai, config };
 }
 
 export function cookieFrom(response: { headers: Record<string, unknown> }): string {

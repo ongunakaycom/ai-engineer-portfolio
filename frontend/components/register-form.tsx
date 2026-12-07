@@ -64,6 +64,19 @@ export function RegisterForm() {
               Open verification link →
             </a>
           </div>
+        ) : !result.emailDelivered ? (
+          <div className="alert" role="alert">
+            <p className="font-medium">The verification email could not be sent.</p>
+            <p className="mt-1">
+              Your account exists, but you cannot sign in until it is verified. Try
+              requesting a new link from the sign-in page shortly; if it keeps failing,
+              contact{" "}
+              <a href="mailto:info@ongunakay.com" className="link-underline">
+                info@ongunakay.com
+              </a>
+              .
+            </p>
+          </div>
         ) : (
           <p className="text-sm leading-relaxed text-[var(--muted)]">
             The verification link expires in 24 hours. If it does not arrive, check spam or

@@ -34,6 +34,12 @@ export interface RegisterResponse {
   message: string;
   verificationRequired: true;
   /**
+   * True only when the verification email was handed to an SMTP server. False
+   * means delivery failed or mail runs in log mode; the account exists but the
+   * user cannot complete verification until a resend succeeds.
+   */
+  emailDelivered: boolean;
+  /**
    * Only returned outside production when SMTP is not configured, so local
    * development and end-to-end tests can complete the verification flow.
    */

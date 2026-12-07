@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   cookieFrom,
   createTestContext,
+  FailingEmailService,
   registerAndVerify,
   tokenFromVerificationUrl,
   type TestContext,
@@ -31,6 +32,52 @@ describe("authentication and onboarding", () => {
       error: { code: "DISPOSABLE_EMAIL_NOT_ALLOWED" },
     });
     expect(ctx.email.verificationEmails).toHaveLength(0);
+  });
+
+  it("reports successful SMTP delivery on the register response", async () => {
+    ctx = await createTestContext({
+      configOverrides: { EMAIL_DELIVERY_MODE: "smtp" },
+    });
+    const register = await ctx.app.inject({
+      method: "POST",
+      url: "/api/auth/register",
+      payload: { email: "engineer@example.com", password: "correct-horse-battery" },
+    });
+
+    expect(register.statusCode).toBe(201);
+    expect(register.json()).toMatchObject({
+      verificationRequired: true,
+      emailDelivered: true,
+    });
+    expect(register.json().devVerificationUrl).toBeUndefined();
+  });
+
+  it("surfaces email delivery failure without failing registration", async () => {
+    const email = new FailingEmailService();
+    ctx = await createTestContext({
+      emailService: email,
+      configOverrides: { EMAIL_DELIVERY_MODE: "smtp" },
+    });
+    const register = await ctx.app.inject({
+      method: "POST",
+      url: "/api/auth/register",
+      payload: { email: "engineer@example.com", password: "correct-horse-battery" },
+    });
+
+    expect(register.statusCode).toBe(201);
+    expect(register.json()).toMatchObject({
+      verificationRequired: true,
+      emailDelivered: false,
+    });
+    expect(email.verificationAttempts).toHaveLength(1);
+
+    // The account persists, so a retry surfaces as a pending duplicate.
+    const duplicate = await ctx.app.inject({
+      method: "POST",
+      url: "/api/auth/register",
+      payload: { email: "engineer@example.com", password: "correct-horse-battery" },
+    });
+    expect(duplicate.statusCode).toBe(409);
   });
 
   it("requires verification before login and notifies the owner exactly once", async () => {

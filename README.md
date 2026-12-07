@@ -219,7 +219,12 @@ EMAIL_DELIVERY_MODE=log   # local: verification link is printed and returned in 
 
 For real email, set `EMAIL_DELIVERY_MODE=smtp` and provide `SMTP_HOST`,
 `SMTP_PORT`, `SMTP_USER`, and `SMTP_PASS`. Production must use SMTP so users can
-complete verification.
+complete verification. With Resend, use `SMTP_HOST=smtp.resend.com`,
+`SMTP_PORT=465`, `SMTP_SECURE=true`, `SMTP_USER=resend`, and an API key as
+`SMTP_PASS`; the sender domain in `EMAIL_FROM` must be verified in the Resend
+dashboard (DKIM/SPF DNS records) or Resend rejects the message. SMTP send
+failures are logged with the server response and reported to the user through
+the `emailDelivered` flag on the register response.
 
 ### 3. Run
 
@@ -282,7 +287,7 @@ The frontend proxies `/api/*` to `BACKEND_URL` (default `http://localhost:4000`)
 | Variable | Default | Purpose |
 |---|---|---|
 | `BACKEND_URL` | `http://localhost:4000` | Server-side rewrite target |
-| `NEXT_PUBLIC_SITE_URL` | `https://ongunakay.com` | Canonical URL, sitemap, metadata |
+| `NEXT_PUBLIC_SITE_URL` | `https://ai-engineer-portfolio-plum.vercel.app` | Canonical URL, sitemap, metadata |
 
 ---
 
@@ -298,7 +303,7 @@ All responses are JSON. Errors use:
 |---|---|---|---|---|
 | `GET` | `/api/health` | No | `200` | Service/version/timestamp |
 | `GET` | `/api/cv` | No | `200` | Public structured CV |
-| `POST` | `/api/auth/register` | No | `201` | Creates unverified user, sends email |
+| `POST` | `/api/auth/register` | No | `201` | Creates unverified user, sends email; `emailDelivered` reports SMTP success |
 | `POST` | `/api/auth/verify-email` | No | `200` | Consumes token, creates session, notifies owner |
 | `POST` | `/api/auth/resend-verification` | No | `202` | Generic response to avoid enumeration |
 | `POST` | `/api/auth/login` | No | `200` | Requires verified email |
