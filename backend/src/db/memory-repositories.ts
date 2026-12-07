@@ -1,10 +1,11 @@
-import type {
-  AuditRepository,
-  Repositories,
-  SessionRepository,
-  TokenRepository,
-  UsageRepository,
-  UserRepository,
+import {
+  DuplicateEmailError,
+  type AuditRepository,
+  type Repositories,
+  type SessionRepository,
+  type TokenRepository,
+  type UsageRepository,
+  type UserRepository,
 } from "./repository";
 import type {
   AuditEventDoc,
@@ -31,7 +32,7 @@ class MemoryUserRepository implements UserRepository {
 
   async create(user: UserDoc): Promise<void> {
     if (this.byEmail.has(user.email)) {
-      throw new Error("DUPLICATE_EMAIL");
+      throw new DuplicateEmailError();
     }
     this.byId.set(user.id, user);
     this.byEmail.set(user.email, user.id);

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { buildApp } from "../src/app";
 import {
   emailDomain,
   isDisposableEmail,
@@ -110,5 +111,17 @@ describe("environment validation", () => {
 
   it("rejects invalid configuration loudly", () => {
     expect(() => testConfig({ PORT: "not-a-port" })).toThrow(/Invalid environment configuration/);
+  });
+
+  it("reads the MongoDB connection and defaults the database name", () => {
+    const config = testConfig({ MONGODB_URI: "mongodb://localhost:27017" });
+    expect(config.mongodbUri).toBe("mongodb://localhost:27017");
+    expect(config.mongodbDbName).toBe("ai-engineer-portfolio");
+  });
+
+  it("fails fast when no repositories are injected and MONGODB_URI is missing", async () => {
+    await expect(buildApp({ config: testConfig(), logger: false })).rejects.toThrow(
+      /MONGODB_URI is required/,
+    );
   });
 });

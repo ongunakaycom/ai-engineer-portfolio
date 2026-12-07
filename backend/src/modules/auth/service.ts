@@ -1,7 +1,7 @@
 import type { AuthUser, RegisterRequest } from "@portfolio/shared";
 import bcrypt from "bcryptjs";
 import type { AppConfig } from "../../config/env";
-import type { Repositories } from "../../db/repository";
+import { DuplicateEmailError, type Repositories } from "../../db/repository";
 import type { UserDoc } from "../../db/types";
 import { createId, createOpaqueToken, hashToken } from "../../lib/crypto";
 import {
@@ -79,7 +79,20 @@ export class AuthService {
       createdAt: now,
       updatedAt: now,
     };
-    await this.repositories.users.create(user);
+    try {
+      await this.repositories.users.create(user);
+    } catch (error) {
+      if (error instanceof DuplicateEmailError) {
+        // Another registration for the same address won the race.
+        throw new AppError({
+          statusCode: 409,
+          code: "EMAIL_ALREADY_REGISTERED",
+          message:
+            "An account with this email already exists or is pending verification. Sign in or resend the verification email to continue.",
+        });
+      }
+      throw error;
+    }
 
     const verification = await this.issueVerificationToken(userId, email, name, now);
     await this.audit("user.registered", userId, { email }, meta.ip);

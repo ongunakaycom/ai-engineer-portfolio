@@ -1,12 +1,13 @@
 import { MongoClient, type Collection, type Db } from "mongodb";
 import type { Logger } from "../lib/logger";
-import type {
-  AuditRepository,
-  Repositories,
-  SessionRepository,
-  TokenRepository,
-  UsageRepository,
-  UserRepository,
+import {
+  DuplicateEmailError,
+  type AuditRepository,
+  type Repositories,
+  type SessionRepository,
+  type TokenRepository,
+  type UsageRepository,
+  type UserRepository,
 } from "./repository";
 import type {
   AuditEventDoc,
@@ -82,7 +83,12 @@ class MongoUserRepository implements UserRepository {
 
   async create(user: UserDoc): Promise<void> {
     const { id, ...rest } = user;
-    await this.collection.insertOne({ _id: id, ...rest });
+    try {
+      await this.collection.insertOne({ _id: id, ...rest });
+    } catch (error) {
+      if (isDuplicateKey(error)) throw new DuplicateEmailError();
+      throw error;
+    }
   }
 
   async markVerified(userId: string, at: Date): Promise<boolean> {
@@ -200,22 +206,28 @@ class MongoUsageRepository implements UsageRepository {
     limit: number,
     now: Date,
   ): Promise<boolean> {
-    try {
-      const result = await this.collection.updateOne(
-        { _id: usageId(userId, usageDate), questionCount: { $lt: limit } },
-        {
-          $inc: { questionCount: 1 },
-          $setOnInsert: { userId, usageDate, createdAt: now },
-        },
-        { upsert: true },
-      );
-      return result.upsertedCount === 1 || result.modifiedCount === 1;
-    } catch (error) {
-      // A concurrent request filled the last slot first: the conditional update
-      // does not match and the upsert collides with the existing _id.
-      if (isDuplicateKey(error)) return false;
-      throw error;
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        const result = await this.collection.updateOne(
+          { _id: usageId(userId, usageDate), questionCount: { $lt: limit } },
+          {
+            $inc: { questionCount: 1 },
+            $setOnInsert: { userId, usageDate, createdAt: now },
+          },
+          { upsert: true },
+        );
+        return result.upsertedCount === 1 || result.modifiedCount === 1;
+      } catch (error) {
+        if (!isDuplicateKey(error)) throw error;
+
+        // Two concurrent requests can race to create the counter document.
+        // Retry so the conditional update applies to the row the winner
+        // inserted. A full counter no longer matches the filter, so stop.
+        if ((await this.getCount(userId, usageDate)) >= limit) return false;
+      }
     }
+
+    return false;
   }
 
   async decrement(userId: string, usageDate: string): Promise<void> {

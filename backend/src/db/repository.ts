@@ -7,6 +7,18 @@ import type {
   UserDoc,
 } from "./types";
 
+/**
+ * Raised when a user insert collides with an existing email. Implementations
+ * translate driver-specific errors into this domain error so services stay
+ * storage-agnostic.
+ */
+export class DuplicateEmailError extends Error {
+  constructor() {
+    super("A user with this email already exists.");
+    this.name = "DuplicateEmailError";
+  }
+}
+
 export interface UserRepository {
   findByEmail(email: string): Promise<UserDoc | null>;
   findById(id: string): Promise<UserDoc | null>;

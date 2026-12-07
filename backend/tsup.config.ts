@@ -9,7 +9,7 @@ export default defineConfig({
   sourcemap: true,
   minify: false,
   bundle: true,
-  // Native and optional runtime dependencies stay external.
-  external: ["better-sqlite3", "nodemailer"],
+  // Optional runtime dependencies stay external.
+  external: ["nodemailer"],
   noExternal: ["@portfolio/shared"],
 });

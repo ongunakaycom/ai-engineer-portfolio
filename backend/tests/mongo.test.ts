@@ -2,7 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { MongoClient } from "mongodb";
 import { buildApp } from "../src/app";
 import { createMongoRepositories } from "../src/db/mongo-repositories";
-import type { Repositories } from "../src/db/repository";
+import { DuplicateEmailError, type Repositories } from "../src/db/repository";
 import type { UserDoc } from "../src/db/types";
 import type { Logger } from "../src/lib/logger";
 import {
@@ -64,7 +64,7 @@ describe.skipIf(!uri)("MongoDB repositories", () => {
 
     await expect(
       repositories.users.create(user({ id: "user-2", email: "one@example.com" })),
-    ).rejects.toMatchObject({ code: 11000 });
+    ).rejects.toBeInstanceOf(DuplicateEmailError);
   });
 
   it("marks a user verified exactly once", async () => {
@@ -137,6 +137,18 @@ describe.skipIf(!uri)("MongoDB repositories", () => {
     await expect(
       repositories.usage.tryIncrement("quota-user", date, 3, base),
     ).resolves.toBe(true);
+  });
+
+  it("enforces the quota under concurrent consumption", async () => {
+    const date = "2026-12-08";
+    const results = await Promise.all(
+      Array.from({ length: 20 }, () =>
+        repositories.usage.tryIncrement("race-user", date, 3, base),
+      ),
+    );
+
+    expect(results.filter(Boolean)).toHaveLength(3);
+    await expect(repositories.usage.getCount("race-user", date)).resolves.toBe(3);
   });
 
   it("answers the health ping", async () => {

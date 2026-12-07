@@ -232,6 +232,26 @@ describe("authentication and onboarding", () => {
     expect(session.json()).toMatchObject({ user: null });
   });
 
+  it("maps a concurrent duplicate registration to a conflict, not a server error", async () => {
+    ctx = await createTestContext();
+
+    const payload = {
+      email: "race@example.com",
+      password: "correct-horse-battery",
+    };
+    const responses = await Promise.all([
+      ctx.app.inject({ method: "POST", url: "/api/auth/register", payload }),
+      ctx.app.inject({ method: "POST", url: "/api/auth/register", payload }),
+    ]);
+
+    expect(responses.map((response) => response.statusCode).sort()).toEqual([201, 409]);
+    const conflict = responses.find((response) => response.statusCode === 409);
+    expect(conflict?.json()).toMatchObject({
+      error: { code: "EMAIL_ALREADY_REGISTERED" },
+    });
+    expect(ctx.email.verificationEmails).toHaveLength(1);
+  });
+
   it("validates password length and email format", async () => {
     ctx = await createTestContext();
     const shortPassword = await ctx.app.inject({
