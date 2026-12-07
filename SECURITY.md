@@ -38,6 +38,7 @@ issue for a suspected vulnerability.
 - [ ] `TRUST_PROXY=true` behind a trusted reverse proxy
 - [ ] `APP_ORIGIN` set to the exact public origin
 - [ ] `GROQ_API_KEY` configured
+- [ ] Fly volume mounted at `/app/data` so SQLite survives deploys
 - [ ] SMTP configured so verification email is delivered
 - [ ] `SIGNUP_NOTIFICATION_EMAIL=info@ongunakay.com`
 - [ ] Database volume backed up

@@ -399,6 +399,12 @@ flyctl deploy --config fly.toml --ha=false --remote-only
 `APP_ORIGIN`, `DATABASE_PATH=/app/data/portfolio.db`, and `TRUST_PROXY` are set
 in `fly.toml`. The health check is `GET /api/health`.
 
+The `[mounts]` block in `fly.toml` attaches `portfolio_data` to `/app/data` and
+is required in production. Without it the SQLite file lives on the ephemeral
+root filesystem and every deploy silently wipes all users and sessions. Verify
+the mount with `flyctl volumes list` (the volume must show an attached VM) and
+`df -h /app/data` inside the machine.
+
 ### Vercel frontend
 
 1. Set the project **Root Directory** to `frontend` (already configured for

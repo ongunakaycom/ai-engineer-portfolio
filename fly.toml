@@ -15,6 +15,12 @@ primary_region = "fra"
   EMAIL_FROM = "Ongun Akay Portfolio <info@ongunakay.com>"
   GROQ_MODEL = "openai/gpt-oss-120b"
 
+# Persist SQLite across deploys and machine restarts. Without this mount the
+# database lives on the ephemeral root filesystem and is wiped on every deploy.
+[mounts]
+  source = "portfolio_data"
+  destination = "/app/data"
+
 [http_service]
   internal_port = 4000
   force_https = true
