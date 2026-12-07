@@ -102,16 +102,20 @@ export function SiteHeader() {
           )}
         </div>
 
-        <button
-          type="button"
-          className="btn btn-ghost md:hidden"
-          aria-expanded={open}
-          aria-controls="mobile-nav"
-          aria-label={open ? "Close menu" : "Open menu"}
-          onClick={() => setOpen((value) => !value)}
-        >
-          <Icon name={open ? "close" : "menu"} size={20} />
-        </button>
+        {/* The wrapper owns the responsive hide: the unlayered .btn rule sets
+            display, which would otherwise beat Tailwind's md:hidden utility. */}
+        <div className="md:hidden">
+          <button
+            type="button"
+            className="btn btn-ghost"
+            aria-expanded={open}
+            aria-controls="mobile-nav"
+            aria-label={open ? "Close menu" : "Open menu"}
+            onClick={() => setOpen((value) => !value)}
+          >
+            <Icon name={open ? "close" : "menu"} size={20} />
+          </button>
+        </div>
       </div>
 
       {open ? (

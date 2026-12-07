@@ -45,7 +45,7 @@ describe("CV chat access control, quota, and RAG orchestration", () => {
         quota: { used: number; remaining: number; limit: number };
       };
       expect(body.answer).toContain("cloud");
-      expect(body.model).toBe("gemini-test-model");
+      expect(body.model).toBe("groq-test-model");
       expect(body.citations.length).toBeGreaterThan(0);
       expect(body.quota).toMatchObject({ used: index, remaining: 3 - index, limit: 3 });
     }
@@ -105,7 +105,7 @@ describe("CV chat access control, quota, and RAG orchestration", () => {
     expect(ctx.ai.calls).toHaveLength(1);
   });
 
-  it("returns a clean 503 when Gemini credentials are absent", async () => {
+  it("returns a clean 503 when Groq credentials are absent", async () => {
     ctx = await createTestContext({ aiClient: null });
     const { cookie } = await registerAndVerify(ctx);
 

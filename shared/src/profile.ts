@@ -10,7 +10,7 @@ export const PROFILE = {
   title: "Senior Cloud, DevSecOps & AI Systems Architect / Engineer",
   shortTitle: "Cloud · DevSecOps · AI Systems",
   tagline:
-    "I design secure, resilient Google Cloud platforms and governed production AI systems — from Terraform foundations and zero-trust CI/CD to deterministic retrieval and measured Gemini workloads.",
+    "I design secure, resilient Google Cloud platforms and governed production AI systems — from Terraform foundations and zero-trust CI/CD to deterministic retrieval and measured LLM workloads.",
   summary:
     "Over a decade building and operating cloud platforms, secure software supply chains, and AI-enabled systems for high-traffic and regulated environments. I connect architecture, security, and economics: GCP landing zones, Terraform and policy-as-code foundations, zero-trust delivery, Kubernetes platforms, FinOps discipline, and governed LLM systems with measurable quality, cost, and latency.",
   location: "Remote · Europe / Global",
@@ -32,7 +32,7 @@ export const PROFILE = {
     "Software Supply Chain Security",
     "AI Governance",
     "Deterministic Retrieval",
-    "Google Gemini",
+    "Groq",
     "Observability",
     "TypeScript",
   ],
@@ -84,7 +84,7 @@ export const CAPABILITY_GROUPS = [
     title: "AI Systems Engineering",
     icon: "spark",
     items: [
-      "Gemini API and Vertex AI integration patterns",
+      "Groq and OpenAI-compatible LLM integration patterns",
       "Deterministic retrieval with citation-enforced grounding",
       "Evaluation harnesses, guardrails, and prompt versioning",
       "Governed model routing, token budgets, and per-user quotas",
@@ -117,8 +117,8 @@ export const PROJECTS: Project[] = [
     slug: "chat-with-my-cv",
     name: "Chat with My CV",
     description:
-      "A governed Gemini assistant grounded deterministically in this CV. Authenticated sessions, a strict three-question daily quota, disposable-email blocking, verified-email onboarding, and citation-enforced answers.",
-    stack: ["Next.js", "Fastify", "Gemini", "SQLite", "TypeScript"],
+      "A governed AI assistant grounded deterministically in this CV. Authenticated sessions, a strict three-question daily quota, disposable-email blocking, verified-email onboarding, and citation-enforced answers.",
+    stack: ["Next.js", "Fastify", "Groq", "SQLite", "TypeScript"],
     demo: "/chat",
     repo: "https://github.com/ongunakaycom/ai-engineer-portfolio",
     highlight: true,
@@ -137,7 +137,7 @@ export const PROJECTS: Project[] = [
     name: "Governed AI Gateway",
     description:
       "A provider-agnostic gateway for production LLM traffic with authentication, quotas, prompt-injection controls, redaction, evaluation hooks, and per-tenant cost attribution.",
-    stack: ["TypeScript", "Fastify", "Redis", "OpenTelemetry", "Gemini"],
+    stack: ["TypeScript", "Fastify", "Redis", "OpenTelemetry", "Groq"],
     repo: "https://github.com/ongunakaycom",
     highlight: true,
   },
@@ -188,7 +188,7 @@ export const AI_SYSTEM_FLOW = [
   },
   {
     step: "04",
-    title: "Generate with Gemini",
-    body: "Gemini receives a strict system instruction, retrieved context, and output limits; citations are returned with the answer.",
+    title: "Generate with Groq",
+    body: "The model receives a strict system instruction, retrieved context, and output limits; citations are returned with the answer.",
   },
 ] as const;

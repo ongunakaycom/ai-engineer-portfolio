@@ -13,7 +13,7 @@ primary_region = "fra"
   APP_ORIGIN = "https://ai-engineer-portfolio-plum.vercel.app"
   SIGNUP_NOTIFICATION_EMAIL = "info@ongunakay.com"
   EMAIL_FROM = "Ongun Akay Portfolio <info@ongunakay.com>"
-  GEMINI_MODEL = "gemini-3.5-flash"
+  GROQ_MODEL = "openai/gpt-oss-120b"
 
 [http_service]
   internal_port = 4000

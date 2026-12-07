@@ -15,8 +15,8 @@
                                       └───────┬──────────┬──────────┘
                                               │          │
                               ┌───────────────▼──┐   ┌───▼─────────────────┐
-                              │ SQLite (WAL)     │   │ Gemini API /        │
-                              │ users, sessions, │   │ Vertex AI           │
+                              │ SQLite (WAL)     │   │ Groq API            │
+                              │ users, sessions, │   │                     │
                               │ quota, audit     │   └─────────────────────┘
                               └──────────────────┘
                                               │
@@ -33,7 +33,7 @@ Fastify service, which keeps the session cookie first-party and avoids CORS.
 | Package | Responsibility |
 |---|---|
 | `frontend` | Public portfolio, CV rendering, auth screens, chat UI, SEO, security headers. |
-| `backend` | Auth, sessions, verification, disposable-domain policy, quota, RAG orchestration, Gemini client, email, audit log. |
+| `backend` | Auth, sessions, verification, disposable-domain policy, quota, RAG orchestration, Groq client, email, audit log. |
 | `shared` | TypeScript API contracts, CV content, profile, projects, principles. Imported as source by Next and bundled by tsup. |
 | `infra` | Production Dockerfiles and a local compose stack. |
 | `scripts` | Repository secret hygiene scanner. |
@@ -51,8 +51,9 @@ Fastify service, which keeps the session cookie first-party and avoids CORS.
    can succeed per user per UTC day, even under concurrency.
 6. **Retrieval** — TF-IDF ranking over the CV sections returns five grounded
    chunks with stable citation IDs.
-7. **Generation** — Gemini receives a strict system instruction plus the
-   retrieved context. Output is token-limited and temperature-controlled.
+7. **Generation** — Groq receives a strict system instruction plus the retrieved
+   context. Output is token-limited and temperature-controlled, and the
+   instruction requires plain text without Markdown.
 8. **Response** — answer, model, citations, and the updated quota snapshot.
 9. **Failure path** — if generation fails, the reserved quota unit is refunded
    and the client receives a typed error.
@@ -82,12 +83,11 @@ is applied through versioned, idempotent migrations (`PRAGMA user_version`).
 
 ## AI provider abstraction
 
-`AiClient` keeps the chat service independent of the provider. The default
-implementation uses Gemini through `@google/genai`:
+`AiClient` keeps the chat service independent of the provider. The runtime
+implementation calls Groq's OpenAI-compatible chat completions API:
 
-- `AI_PROVIDER=gemini` uses `GEMINI_API_KEY`.
-- `AI_PROVIDER=vertex` uses `GOOGLE_CLOUD_PROJECT`, `GOOGLE_CLOUD_LOCATION`, and
-  Application Default Credentials.
+- `GROQ_API_KEY` authenticates requests.
+- `GROQ_MODEL` selects the Groq-hosted model (default `openai/gpt-oss-120b`).
 
 If credentials are absent, the endpoint returns `503 AI_NOT_CONFIGURED` before
 consuming quota.

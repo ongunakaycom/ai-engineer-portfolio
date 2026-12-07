@@ -35,11 +35,8 @@ const envSchema = z.object({
 
   DAILY_CV_QUESTION_LIMIT: z.coerce.number().int().min(1).max(100).default(3),
 
-  AI_PROVIDER: z.enum(["gemini", "vertex"]).default("gemini"),
-  GEMINI_API_KEY: optionalString,
-  GEMINI_MODEL: z.string().default("gemini-3.5-flash"),
-  GOOGLE_CLOUD_PROJECT: optionalString,
-  GOOGLE_CLOUD_LOCATION: z.string().default("us-central1"),
+  GROQ_API_KEY: optionalString,
+  GROQ_MODEL: z.string().default("openai/gpt-oss-120b"),
   AI_TEMPERATURE: z.coerce.number().min(0).max(1).default(0.2),
   AI_MAX_OUTPUT_TOKENS: z.coerce.number().int().min(128).max(4096).default(900),
 
@@ -79,11 +76,8 @@ export interface AppConfig {
   verificationTokenTtlHours: number;
   dailyCvQuestionLimit: number;
 
-  aiProvider: "gemini" | "vertex";
-  geminiApiKey?: string;
-  geminiModel: string;
-  vertexProject?: string;
-  vertexLocation: string;
+  groqApiKey?: string;
+  groqModel: string;
   aiTemperature: number;
   aiMaxOutputTokens: number;
 
@@ -161,11 +155,8 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     verificationTokenTtlHours: value.VERIFICATION_TOKEN_TTL_HOURS,
     dailyCvQuestionLimit: value.DAILY_CV_QUESTION_LIMIT,
 
-    aiProvider: value.AI_PROVIDER,
-    geminiApiKey: value.GEMINI_API_KEY,
-    geminiModel: value.GEMINI_MODEL,
-    vertexProject: value.GOOGLE_CLOUD_PROJECT,
-    vertexLocation: value.GOOGLE_CLOUD_LOCATION,
+    groqApiKey: value.GROQ_API_KEY,
+    groqModel: value.GROQ_MODEL,
     aiTemperature: value.AI_TEMPERATURE,
     aiMaxOutputTokens: value.AI_MAX_OUTPUT_TOKENS,
 

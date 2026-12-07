@@ -34,7 +34,7 @@ export class FailingEmailService implements EmailService {
 }
 
 export class FakeAiClient implements AiClient {
-  readonly model = "gemini-test-model";
+  readonly model = "groq-test-model";
   readonly calls: AiGenerationInput[] = [];
   answer = "Ongun has over a decade of cloud and AI engineering experience.";
   failNext = false;

@@ -27,7 +27,7 @@ issue for a suspected vulnerability.
 - Never commit `.env` files, keys, certificates, or tokens.
 - Use the platform's secret store (Vercel environment variables, Docker secrets,
   GitHub Actions secrets, or a cloud secret manager).
-- Rotate `GEMINI_API_KEY`, SMTP credentials, and any session-adjacent secrets if
+- Rotate `GROQ_API_KEY`, SMTP credentials, and any session-adjacent secrets if
   exposure is suspected.
 - The `npm run secret:scan` check runs locally and in CI.
 
@@ -37,7 +37,7 @@ issue for a suspected vulnerability.
 - [ ] `COOKIE_SECURE=true` and HTTPS terminated correctly
 - [ ] `TRUST_PROXY=true` behind a trusted reverse proxy
 - [ ] `APP_ORIGIN` set to the exact public origin
-- [ ] `GEMINI_API_KEY` or Vertex AI credentials configured
+- [ ] `GROQ_API_KEY` configured
 - [ ] SMTP configured so verification email is delivered
 - [ ] `SIGNUP_NOTIFICATION_EMAIL=info@ongunakay.com`
 - [ ] Database volume backed up

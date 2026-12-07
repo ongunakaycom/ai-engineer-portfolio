@@ -19,7 +19,6 @@
     "@fastify/cookie": "^11.1.5",
     "@fastify/helmet": "^13.2.1",
     "@fastify/rate-limit": "^11.3.0",
-    "@google/genai": "^3.7.0",
     "@portfolio/shared": "*",
     "bcryptjs": "^3.0.3",
     "better-sqlite3": "^13.2.0",

@@ -65,8 +65,8 @@ describe("CV retrieval", () => {
     expect(results.map((result) => result.title)).toContain("Cloud & Platform Architecture");
   });
 
-  it("retrieves AI systems content for Gemini and RAG questions", () => {
-    const results = retriever.retrieve("How does Ongun use Gemini and retrieval augmented generation?");
+  it("retrieves AI systems content for Groq and RAG questions", () => {
+    const results = retriever.retrieve("How does Ongun use Groq and retrieval augmented generation?");
     const titles = results.map((result) => result.title);
     expect(titles).toContain("AI Systems Engineering");
   });

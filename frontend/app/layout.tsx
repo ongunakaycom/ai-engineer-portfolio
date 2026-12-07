@@ -8,7 +8,7 @@ import { SiteHeader } from "@/components/site-header";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://ai-engineer-portfolio-plum.vercel.app";
 const description =
-  "Portfolio of Ongun Akay — Senior Cloud, DevSecOps & AI Systems Architect / Engineer. Secure cloud platforms, zero-trust delivery, and production AI systems powered by Gemini.";
+  "Portfolio of Ongun Akay — Senior Cloud, DevSecOps & AI Systems Architect / Engineer. Secure cloud platforms, zero-trust delivery, and production AI systems.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
@@ -26,7 +26,7 @@ export const metadata: Metadata = {
     "Kubernetes",
     "Terraform",
     "Zero Trust",
-    "Gemini",
+    "Groq",
     "Retrieval-Augmented Generation",
     "Ongun Akay",
   ],

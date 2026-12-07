@@ -15,7 +15,7 @@ import { QuotaService } from "./modules/quota/service";
 import { CvRetriever } from "./modules/cv/retriever";
 import { ChatService } from "./modules/chat/service";
 import { registerChatRoutes } from "./modules/chat/routes";
-import { createAiClient } from "./modules/ai/gemini";
+import { createAiClient } from "./modules/ai/groq";
 import type { AiClient } from "./modules/ai/types";
 import { createEmailService } from "./services/email/mailer";
 import type { EmailService } from "./services/email/types";

@@ -21,7 +21,7 @@ const accessItems: Array<{ icon: IconName; title: string; body: string }> = [
   },
   {
     icon: "spark",
-    title: "Grounded with Gemini",
+    title: "Grounded answers",
     body: "Answers are retrieved from the CV and returned with citations.",
   },
 ];

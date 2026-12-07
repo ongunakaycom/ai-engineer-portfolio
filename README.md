@@ -4,14 +4,14 @@ Production-grade portfolio and **Chat with My CV** platform for a
 **Senior Cloud, DevSecOps & AI Systems Architect / Engineer**.
 
 Built as a TypeScript monorepo: a Next.js 16 frontend, a Fastify 5 API, a shared
-domain package, Gemini as the primary LLM provider, and CI that treats security
-and secret hygiene as first-class checks.
+domain package, Groq as the LLM provider, and CI that treats security and secret
+hygiene as first-class checks.
 
 [![CI](https://github.com/ongunakaycom/ai-engineer-portfolio/actions/workflows/ci.yml/badge.svg)](https://github.com/ongunakaycom/ai-engineer-portfolio/actions/workflows/ci.yml)
 [![Security](https://github.com/ongunakaycom/ai-engineer-portfolio/actions/workflows/security.yml/badge.svg)](https://github.com/ongunakaycom/ai-engineer-portfolio/actions/workflows/security.yml)
 [![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=next.js)](https://nextjs.org)
 [![Fastify](https://img.shields.io/badge/Fastify-5-black?logo=fastify)](https://fastify.dev)
-[![Gemini](https://img.shields.io/badge/AI-Gemini-4285F4?logo=google)](https://ai.google.dev)
+[![Groq](https://img.shields.io/badge/AI-Groq-F55036)](https://groq.com)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript)](https://www.typescriptlang.org)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 
@@ -21,16 +21,16 @@ and secret hygiene as first-class checks.
 
 - **A real monorepo split** — `/frontend`, `/backend`, `/shared` content and
   contracts, `/infra` deployment assets, and `/scripts` security tooling.
-- **Production AI engineering** — Gemini-first RAG with retrieval, grounding,
-  citation IDs, prompt-injection constraints, quotas, refunds on failure, and
-  provider abstraction for Vertex AI.
+- **Production AI engineering** — Groq-backed RAG with retrieval, grounding,
+  citation IDs, prompt-injection constraints, quotas, refunds on failure, and a
+  provider abstraction that keeps the model swappable.
 - **Serious access control** — authenticated sessions, verified email required,
   disposable-domain blocking, hashed opaque tokens, and atomic server-side
   daily quotas.
 - **Security by default** — strict CSP and headers, origin validation, bcrypt,
   rate limits, redacted logs, CodeQL, gitleaks, dependency audit, and a custom
   secret scanner.
-- **Verifiable quality** — 44 automated tests across both applications, full
+- **Verifiable quality** — 46 automated tests across both applications, full
   typecheck, lint, production builds, and live smoke checks.
 
 ---
@@ -49,7 +49,7 @@ Fastify 5 backend
    ├── Abuse controls: disposable domains · rate limits · origin checks
    ├── Quota: 3 CV questions per user per UTC day (atomic counter)
    ├── CV RAG: TF-IDF retrieval over structured CV sections
-   ├── Gemini / Vertex AI generation with citations
+   ├── Groq generation with citations
    ├── SQLite (WAL) for users, sessions, quota, audit events
    └── SMTP verification email + info@ongunakay.com signup notification
 ```
@@ -76,7 +76,7 @@ More detail: [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) and
 │   │   ├── modules/auth/     # Registration, verification, login, sessions
 │   │   ├── modules/chat/     # RAG orchestration and quota reservation
 │   │   ├── modules/cv/       # Retriever and grounded prompt construction
-│   │   ├── modules/ai/       # Gemini / Vertex AI client abstraction
+│   │   ├── modules/ai/       # Groq client abstraction
 │   │   ├── modules/quota/    # Atomic UTC daily quota
 │   │   ├── security/         # Disposable domains, origin policy, email policy
 │   │   ├── services/email/   # SMTP transport, templates, log mode
@@ -103,8 +103,8 @@ POST /api/chat
   ├─ Origin header not allowed ........................ 403 FORBIDDEN_ORIGIN
   ├─ Invalid question length .......................... 400 VALIDATION_ERROR
   ├─ Fourth question today ............................ 429 QUOTA_EXCEEDED
-  ├─ Gemini credentials missing ....................... 503 AI_NOT_CONFIGURED
-  ├─ Gemini/provider failure .......................... 502 AI_PROVIDER_ERROR (quota refunded)
+  ├─ Groq credentials missing ......................... 503 AI_NOT_CONFIGURED
+  ├─ Groq/provider failure ............................ 502 AI_PROVIDER_ERROR (quota refunded)
   └─ Success .......................................... 200 answer + citations + quota
 ```
 
@@ -151,35 +151,30 @@ POST /api/chat
 
 ---
 
-## Gemini-first AI integration
+## Groq AI integration
 
-Gemini is the default and documented provider. No Groq or OpenAI dependency is
-used by the runtime.
+Groq is the only LLM provider used by the runtime. The client calls Groq's
+OpenAI-compatible chat completions endpoint over HTTPS.
 
 ```env
-AI_PROVIDER=gemini
-GEMINI_API_KEY=<your-google-ai-studio-key>
-GEMINI_MODEL=gemini-3.5-flash
+GROQ_API_KEY=<your-groq-api-key>
+GROQ_MODEL=openai/gpt-oss-120b
 AI_TEMPERATURE=0.2
 AI_MAX_OUTPUT_TOKENS=900
 ```
 
-Vertex AI is supported without changing application code:
-
-```env
-AI_PROVIDER=vertex
-GOOGLE_CLOUD_PROJECT=<your-project-id>
-GOOGLE_CLOUD_LOCATION=us-central1
-# Uses Application Default Credentials
-```
+`GROQ_MODEL` is configurable, so a different Groq-hosted model can be selected
+without code changes. For GPT-OSS models the client sets a low reasoning effort
+to keep latency and token usage predictable.
 
 If no credentials are present, the API starts normally and `/api/chat` returns
 `503 AI_NOT_CONFIGURED` instead of failing on the first user request.
 
 The RAG layer is deterministic and local: the CV is split into structured
-sections, ranked with TF-IDF, and the top five chunks are supplied to Gemini
-with a strict system instruction. Answers include citation IDs that link back to
-the CV sections used as grounding.
+sections, ranked with TF-IDF, and the top five chunks are supplied to the model
+with a strict system instruction. The instruction requires plain text without
+Markdown, and answers include citation IDs that link back to the CV sections
+used as grounding.
 
 ---
 
@@ -189,8 +184,7 @@ the CV sections used as grounding.
 
 - Node.js **22+**
 - npm **10+**
-- A Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey)
-  (or Vertex AI credentials)
+- A Groq API key from [console.groq.com](https://console.groq.com/keys)
 - SMTP credentials for real verification email (optional locally)
 
 ### 1. Install
@@ -212,7 +206,7 @@ Set at minimum:
 
 ```env
 # backend/.env
-GEMINI_API_KEY=<your-key>
+GROQ_API_KEY=<your-key>
 APP_ORIGIN=http://localhost:3000
 EMAIL_DELIVERY_MODE=log   # local: verification link is printed and returned in dev
 ```
@@ -269,11 +263,8 @@ The frontend proxies `/api/*` to `BACKEND_URL` (default `http://localhost:4000`)
 | `VERIFICATION_TOKEN_TTL_HOURS` | `24` | Verification link lifetime |
 | `DAILY_CV_QUESTION_LIMIT` | `3` | Questions per user per UTC day |
 | `DISPOSABLE_EMAIL_EXTRA_DOMAINS` | empty | Extra blocked domains |
-| `AI_PROVIDER` | `gemini` | `gemini` or `vertex` |
-| `GEMINI_API_KEY` | empty | Gemini Developer API key |
-| `GEMINI_MODEL` | `gemini-3.5-flash` | Model ID |
-| `GOOGLE_CLOUD_PROJECT` | empty | Vertex AI project |
-| `GOOGLE_CLOUD_LOCATION` | `us-central1` | Vertex AI location |
+| `GROQ_API_KEY` | empty | Groq API key |
+| `GROQ_MODEL` | `openai/gpt-oss-120b` | Groq-hosted model ID |
 | `AI_TEMPERATURE` / `AI_MAX_OUTPUT_TOKENS` | `0.2` / `900` | Generation controls |
 | `EMAIL_DELIVERY_MODE` | `log` unless SMTP set | `smtp` or `log` |
 | `EMAIL_FROM` | `Ongun Akay Portfolio <info@ongunakay.com>` | From address; must match `SMTP_USER` on Gmail |
@@ -333,7 +324,7 @@ npm run verify        # all of the above in order
 ```
 
 Backend tests use Fastify's `inject()` with an in-memory SQLite database, a
-captured in-memory email service, and a fake Gemini client. They cover:
+captured in-memory email service, and a fake AI client. They cover:
 
 - disposable domain rejection (including subdomains),
 - unverified login rejection,
@@ -385,7 +376,7 @@ with a persistent SQLite volume:
 flyctl apps create ongunakay-portfolio-api
 flyctl volumes create portfolio_data --region fra --size 1 --app ongunakay-portfolio-api
 flyctl secrets set --app ongunakay-portfolio-api \
-  GEMINI_API_KEY=<key> \
+  GROQ_API_KEY=<key> \
   EMAIL_DELIVERY_MODE=smtp \
   SMTP_HOST=smtp.gmail.com \
   SMTP_PORT=587 \
@@ -417,7 +408,7 @@ in `fly.toml`. The health check is `GET /api/health`.
 
 ```bash
 cd infra
-GEMINI_API_KEY=<key> SMTP_HOST=<host> SMTP_USER=<user> SMTP_PASS=<pass> \
+GROQ_API_KEY=<key> SMTP_HOST=<host> SMTP_USER=<user> SMTP_PASS=<pass> \
   docker compose up --build
 ```
 
@@ -433,7 +424,7 @@ GEMINI_API_KEY=<key> SMTP_HOST=<host> SMTP_USER=<user> SMTP_PASS=<pass> \
   resend from the login screen.
 - **Audit trail** — `audit_events` records registration, verification, login,
   logout, and failed-login events without storing passwords or tokens.
-- **Key rotation** — rotate Gemini and SMTP credentials in the secret store and
+- **Key rotation** — rotate Groq and SMTP credentials in the secret store and
   redeploy; no application changes required.
 
 ---

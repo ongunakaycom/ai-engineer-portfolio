@@ -67,7 +67,7 @@ export default function HomePage() {
               ["Role", "Cloud · DevSecOps · AI Systems"],
               ["Cloud", "AWS · Azure · Google Cloud"],
               ["Platform", "Kubernetes · Terraform · GitOps"],
-              ["AI", "Gemini · Vertex AI · RAG"],
+              ["AI", "Groq · RAG · Guardrails"],
               ["Security", "Zero Trust · Policy-as-code · SLSA"],
               ["Location", PROFILE.location],
             ].map(([label, value]) => (
@@ -137,7 +137,7 @@ export default function HomePage() {
             <h2 className="h2 mt-3">Chat with my CV, not with a generic model.</h2>
             <p className="lede mt-4">
               A retrieval-augmented assistant grounded in this CV, orchestrated by a Fastify
-              API and powered by Gemini. It is deliberately constrained: authenticated users
+              API and powered by Groq. It is deliberately constrained: authenticated users
               only, verified email required, and three questions per UTC day.
             </p>
             <div className="mt-6 flex flex-wrap gap-2">
@@ -170,8 +170,8 @@ export default function HomePage() {
             <div className="panel flex items-center gap-3 p-5 sm:col-span-2">
               <Icon name="terminal" size={18} className="shrink-0 text-[var(--cyan)]" />
               <p className="font-mono text-[11px] leading-relaxed text-[var(--faint)]">
-                POST /api/chat · session cookie · quota counter · TF-IDF retrieval ·
-                Gemini generation · grounded citations
+                POST /api/chat · session cookie · quota counter · TF-IDF retrieval · Groq
+                generation · grounded citations
               </p>
             </div>
           </div>

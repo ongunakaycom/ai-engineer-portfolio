@@ -23,7 +23,7 @@ const engagementModels = [
   },
   {
     title: "Production AI systems",
-    body: "Gemini integration, retrieval pipelines, evaluation harnesses, guardrails, quotas, and cost controls for LLM features that must be trustworthy.",
+    body: "LLM integration, retrieval pipelines, evaluation harnesses, guardrails, quotas, and cost controls for AI features that must be trustworthy.",
     icon: "spark" as IconName,
   },
 ];
@@ -88,7 +88,7 @@ export default function AboutPage() {
             {[
               ["Based", PROFILE.location],
               ["Focus", "Cloud · DevSecOps · AI systems"],
-              ["Default model", "Gemini (Vertex AI optional)"],
+              ["AI stack", "Groq · retrieval · guardrails"],
               ["Working style", "Hands-on, architecture + delivery"],
               ["Email", PROFILE.email],
             ].map(([label, value]) => (
