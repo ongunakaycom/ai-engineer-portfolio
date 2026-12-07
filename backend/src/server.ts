@@ -4,7 +4,14 @@ import { loadConfig } from "./config/env";
 
 async function main(): Promise<void> {
   const config = loadConfig();
-  const app = await buildApp({ config });
+
+  let app;
+  try {
+    app = await buildApp({ config });
+  } catch (error) {
+    console.error("Failed to initialise the API server.", error);
+    process.exit(1);
+  }
 
   const shutdown = async (signal: string): Promise<void> => {
     app.log.info({ signal }, "Shutting down API server");

@@ -8,18 +8,12 @@ primary_region = "fra"
   NODE_ENV = "production"
   PORT = "4000"
   HOST = "0.0.0.0"
-  DATABASE_PATH = "/app/data/portfolio.db"
+  MONGODB_DB = "portfolio"
   TRUST_PROXY = "true"
   APP_ORIGIN = "https://ai-engineer-portfolio-plum.vercel.app"
   SIGNUP_NOTIFICATION_EMAIL = "info@ongunakay.com"
   EMAIL_FROM = "Ongun Akay Portfolio <info@ongunakay.com>"
   GROQ_MODEL = "openai/gpt-oss-120b"
-
-# Persist SQLite across deploys and machine restarts. Without this mount the
-# database lives on the ephemeral root filesystem and is wiped on every deploy.
-[mounts]
-  source = "portfolio_data"
-  destination = "/app/data"
 
 [http_service]
   internal_port = 4000

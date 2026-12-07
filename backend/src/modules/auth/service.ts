@@ -1,7 +1,8 @@
 import type { AuthUser, RegisterRequest } from "@portfolio/shared";
 import bcrypt from "bcryptjs";
 import type { AppConfig } from "../../config/env";
-import type { Db } from "../../db/database";
+import type { Repositories } from "../../db/repository";
+import type { UserDoc } from "../../db/types";
 import { createId, createOpaqueToken, hashToken } from "../../lib/crypto";
 import {
   AppError,
@@ -18,7 +19,7 @@ import { assertAcceptableEmail, normalizeEmail } from "../../security/email";
 import type { EmailService } from "../../services/email/types";
 import type { Logger } from "../../lib/logger";
 import type { SessionMeta, SessionRecord } from "./session";
-import { SessionService, toAuthUser, type UserRow } from "./session";
+import { SessionService, toAuthUser } from "./session";
 
 export interface AuthResult {
   user: AuthUser;
@@ -32,21 +33,11 @@ export interface RegisterResult {
   emailDelivered: boolean;
 }
 
-interface VerificationRow extends UserRow {
-  verification_id: string;
-  verification_expires_at: string;
-}
-
-interface PasswordResetRow extends UserRow {
-  reset_id: string;
-  reset_expires_at: string;
-}
-
 export class AuthService {
   private readonly dummyHash: string;
 
   constructor(
-    private readonly db: Db,
+    private readonly repositories: Repositories,
     private readonly config: AppConfig,
     private readonly sessions: SessionService,
     private readonly emailService: EmailService,
@@ -63,12 +54,12 @@ export class AuthService {
     const email = normalizeEmail(input.email);
     this.assertEmailPolicy(email);
 
-    const existing = this.findUserByEmail(email);
+    const existing = await this.findUserByEmail(email);
     if (existing) {
       throw new AppError({
         statusCode: 409,
         code: "EMAIL_ALREADY_REGISTERED",
-        message: existing.email_verified_at
+        message: existing.emailVerifiedAt
           ? "An account with this email already exists. Sign in instead."
           : "An account with this email is pending verification. Resend the verification email to continue.",
       });
@@ -79,88 +70,63 @@ export class AuthService {
     const userId = createId();
     const name = input.name?.trim() ? input.name.trim().slice(0, 80) : null;
 
-    this.db
-      .prepare(
-        `INSERT INTO users (id, email, name, password_hash, email_verified_at, created_at, updated_at)
-         VALUES (?, ?, ?, ?, NULL, ?, ?)`,
-      )
-      .run(userId, email, name, passwordHash, now.toISOString(), now.toISOString());
+    const user: UserDoc = {
+      id: userId,
+      email,
+      name,
+      passwordHash,
+      emailVerifiedAt: null,
+      createdAt: now,
+      updatedAt: now,
+    };
+    await this.repositories.users.create(user);
 
-    const verification = await this.issueVerificationToken(userId, name, now);
-    this.audit("user.registered", userId, { email }, meta.ip);
+    const verification = await this.issueVerificationToken(userId, email, name, now);
+    await this.audit("user.registered", userId, { email }, meta.ip);
 
     return {
-      user: toAuthUser({
-        id: userId,
-        email,
-        name,
-        password_hash: passwordHash,
-        email_verified_at: null,
-        created_at: now.toISOString(),
-        updated_at: now.toISOString(),
-      }),
+      user: toAuthUser(user),
       ...(verification.devUrl ? { devVerificationUrl: verification.devUrl } : {}),
       emailDelivered: verification.emailDelivered,
     };
   }
 
   async verifyEmail(token: string, meta: SessionMeta = {}): Promise<AuthResult> {
-    const tokenHash = hashToken(token.trim());
-    const row = this.db
-      .prepare(
-        `SELECT t.id AS verification_id, t.expires_at AS verification_expires_at,
-                u.id, u.email, u.name, u.password_hash, u.email_verified_at, u.created_at, u.updated_at
-         FROM email_verification_tokens t
-         JOIN users u ON u.id = t.user_id
-         WHERE t.token_hash = ? AND t.consumed_at IS NULL`,
-      )
-      .get(tokenHash) as VerificationRow | undefined;
+    const now = new Date();
+    const tokenRecord = await this.repositories.verificationTokens.findActive(
+      hashToken(token.trim()),
+      now,
+    );
+    if (!tokenRecord) throw invalidVerificationToken();
 
-    if (!row) throw invalidVerificationToken();
-    if (new Date(row.verification_expires_at).getTime() <= Date.now()) {
-      throw invalidVerificationToken();
-    }
+    const user = await this.findUserById(tokenRecord.userId);
+    if (!user) throw invalidVerificationToken();
 
     // Re-check the domain in case the blocklist policy changed after signup.
-    this.assertEmailPolicy(row.email);
+    this.assertEmailPolicy(user.email);
 
-    const now = new Date();
-    const result = this.db.transaction(() => {
-      const updated = this.db
-        .prepare(
-          `UPDATE users SET email_verified_at = ?, updated_at = ?
-           WHERE id = ? AND email_verified_at IS NULL`,
-        )
-        .run(now.toISOString(), now.toISOString(), row.id);
+    const newlyVerified = await this.repositories.users.markVerified(user.id, now);
+    await this.repositories.verificationTokens.consumeForUser(user.id, now);
 
-      this.db
-        .prepare(
-          "UPDATE email_verification_tokens SET consumed_at = ? WHERE user_id = ? AND consumed_at IS NULL",
-        )
-        .run(now.toISOString(), row.id);
+    const refreshed = await this.findUserById(user.id);
+    if (!refreshed) throw invalidVerificationToken();
 
-      return { newlyVerified: updated.changes === 1 };
-    })();
-
-    const userRow = this.findUserById(row.id);
-    if (!userRow) throw invalidVerificationToken();
-
-    if (result.newlyVerified) {
-      this.audit("user.verified", row.id, { email: row.email }, meta.ip);
-      await this.notifySignup(userRow, meta);
+    if (newlyVerified) {
+      await this.audit("user.verified", user.id, { email: user.email }, meta.ip);
+      await this.notifySignup(refreshed, meta);
     }
 
-    const session = this.sessions.create(row.id, meta);
-    return { user: toAuthUser(userRow), session };
+    const session = await this.sessions.create(user.id, meta);
+    return { user: toAuthUser(refreshed), session };
   }
 
   async resendVerification(emailInput: string): Promise<void> {
     const email = normalizeEmail(emailInput);
-    const user = this.findUserByEmail(email);
-    if (!user || user.email_verified_at) return;
+    const user = await this.findUserByEmail(email);
+    if (!user || user.emailVerifiedAt) return;
 
-    await this.issueVerificationToken(user.id, user.name, new Date());
-    this.audit("user.verification_resent", user.id, { email }, null);
+    await this.issueVerificationToken(user.id, user.email, user.name, new Date());
+    await this.audit("user.verification_resent", user.id, { email }, null);
   }
 
   /**
@@ -169,28 +135,25 @@ export class AuthService {
    */
   async requestPasswordReset(emailInput: string): Promise<void> {
     const email = normalizeEmail(emailInput);
-    const user = this.findUserByEmail(email);
+    const user = await this.findUserByEmail(email);
     // Unverified accounts cannot sign in yet; they belong in the verification flow.
-    if (!user || !user.email_verified_at) return;
+    if (!user || !user.emailVerifiedAt) return;
 
     const now = new Date();
     const token = createOpaqueToken(32);
     const expiresAt = addHours(now, this.config.passwordResetTokenTtlHours);
 
-    this.db
-      .prepare(
-        "UPDATE password_reset_tokens SET consumed_at = ? WHERE user_id = ? AND consumed_at IS NULL",
-      )
-      .run(now.toISOString(), user.id);
+    await this.repositories.passwordResetTokens.consumeForUser(user.id, now);
+    await this.repositories.passwordResetTokens.create({
+      id: createId(),
+      userId: user.id,
+      tokenHash: hashToken(token),
+      expiresAt,
+      consumedAt: null,
+      createdAt: now,
+    });
 
-    this.db
-      .prepare(
-        `INSERT INTO password_reset_tokens (id, user_id, token_hash, expires_at, consumed_at, created_at)
-         VALUES (?, ?, ?, ?, NULL, ?)`,
-      )
-      .run(createId(), user.id, hashToken(token), expiresAt.toISOString(), now.toISOString());
-
-    this.audit("user.password_reset_requested", user.id, { email }, null);
+    await this.audit("user.password_reset_requested", user.id, { email }, null);
 
     const resetUrl = `${this.config.appOrigin}/reset-password?token=${encodeURIComponent(token)}`;
     try {
@@ -219,39 +182,23 @@ export class AuthService {
     password: string,
     meta: SessionMeta = {},
   ): Promise<void> {
-    const tokenHash = hashToken(tokenInput.trim());
-    const row = this.db
-      .prepare(
-        `SELECT t.id AS reset_id, t.expires_at AS reset_expires_at,
-                u.id, u.email, u.name, u.password_hash, u.email_verified_at, u.created_at, u.updated_at
-         FROM password_reset_tokens t
-         JOIN users u ON u.id = t.user_id
-         WHERE t.token_hash = ? AND t.consumed_at IS NULL`,
-      )
-      .get(tokenHash) as PasswordResetRow | undefined;
+    const now = new Date();
+    const tokenRecord = await this.repositories.passwordResetTokens.findActive(
+      hashToken(tokenInput.trim()),
+      now,
+    );
+    if (!tokenRecord) throw invalidResetToken();
 
-    if (!row || new Date(row.reset_expires_at).getTime() <= Date.now()) {
-      throw invalidResetToken();
-    }
+    const user = await this.findUserById(tokenRecord.userId);
+    if (!user) throw invalidResetToken();
 
     const passwordHash = await hashPassword(password, this.config.bcryptRounds);
-    const now = new Date();
-
-    this.db.transaction(() => {
-      this.db
-        .prepare("UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?")
-        .run(passwordHash, now.toISOString(), row.id);
-
-      this.db
-        .prepare(
-          "UPDATE password_reset_tokens SET consumed_at = ? WHERE user_id = ? AND consumed_at IS NULL",
-        )
-        .run(now.toISOString(), row.id);
-    })();
+    await this.repositories.users.updatePassword(user.id, passwordHash, now);
+    await this.repositories.passwordResetTokens.consumeForUser(user.id, now);
 
     // A password change invalidates every existing session for the account.
-    this.sessions.revokeAllForUser(row.id);
-    this.audit("user.password_reset", row.id, { email: row.email }, meta.ip);
+    await this.sessions.revokeAllForUser(user.id);
+    await this.audit("user.password_reset", user.id, { email: user.email }, meta.ip);
   }
 
   async login(
@@ -260,49 +207,47 @@ export class AuthService {
     meta: SessionMeta = {},
   ): Promise<AuthResult> {
     const email = normalizeEmail(emailInput);
-    const user = this.findUserByEmail(email);
+    const user = await this.findUserByEmail(email);
 
     if (!user) {
       await verifyPassword(password, this.dummyHash);
-      this.audit("auth.login_failed", null, { reason: "unknown_email" }, meta.ip);
+      await this.audit("auth.login_failed", null, { reason: "unknown_email" }, meta.ip);
       throw invalidCredentials();
     }
 
-    const valid = await verifyPassword(password, user.password_hash);
+    const valid = await verifyPassword(password, user.passwordHash);
     if (!valid) {
-      this.audit("auth.login_failed", user.id, { reason: "bad_password" }, meta.ip);
+      await this.audit("auth.login_failed", user.id, { reason: "bad_password" }, meta.ip);
       throw invalidCredentials();
     }
 
-    if (!user.email_verified_at) {
+    if (!user.emailVerifiedAt) {
       throw emailNotVerified(
         "Verify your email address before signing in. You can request a new verification email.",
       );
     }
 
-    this.sessions.deleteExpired();
-    const session = this.sessions.create(user.id, meta);
-    this.audit("auth.login", user.id, {}, meta.ip);
+    await this.sessions.deleteExpired();
+    const session = await this.sessions.create(user.id, meta);
+    await this.audit("auth.login", user.id, {}, meta.ip);
     return { user: toAuthUser(user), session };
   }
 
-  logout(token: string, userId?: string | null): void {
-    this.sessions.revoke(token);
-    if (userId) this.audit("auth.logout", userId, {}, null);
+  async logout(token: string, userId?: string | null): Promise<void> {
+    await this.sessions.revoke(token);
+    if (userId) await this.audit("auth.logout", userId, {}, null);
   }
 
-  resolveSession(token: string): AuthUser | null {
+  async resolveSession(token: string): Promise<AuthUser | null> {
     return this.sessions.resolve(token);
   }
 
-  findUserByEmail(email: string): UserRow | undefined {
-    return this.db
-      .prepare("SELECT * FROM users WHERE email = ?")
-      .get(normalizeEmail(email)) as UserRow | undefined;
+  async findUserByEmail(email: string): Promise<UserDoc | null> {
+    return this.repositories.users.findByEmail(normalizeEmail(email));
   }
 
-  findUserById(id: string): UserRow | undefined {
-    return this.db.prepare("SELECT * FROM users WHERE id = ?").get(id) as UserRow | undefined;
+  async findUserById(id: string): Promise<UserDoc | null> {
+    return this.repositories.users.findById(id);
   }
 
   private assertEmailPolicy(email: string): void {
@@ -323,31 +268,29 @@ export class AuthService {
 
   private async issueVerificationToken(
     userId: string,
+    email: string,
     name: string | null,
     now: Date,
   ): Promise<{ devUrl?: string; emailDelivered: boolean }> {
     const token = createOpaqueToken(32);
     const expiresAt = addHours(now, this.config.verificationTokenTtlHours);
 
-    this.db
-      .prepare(
-        "UPDATE email_verification_tokens SET consumed_at = ? WHERE user_id = ? AND consumed_at IS NULL",
-      )
-      .run(now.toISOString(), userId);
-
-    this.db
-      .prepare(
-        `INSERT INTO email_verification_tokens (id, user_id, token_hash, expires_at, consumed_at, created_at)
-         VALUES (?, ?, ?, ?, NULL, ?)`,
-      )
-      .run(createId(), userId, hashToken(token), expiresAt.toISOString(), now.toISOString());
+    await this.repositories.verificationTokens.consumeForUser(userId, now);
+    await this.repositories.verificationTokens.create({
+      id: createId(),
+      userId,
+      tokenHash: hashToken(token),
+      expiresAt,
+      consumedAt: null,
+      createdAt: now,
+    });
 
     const verificationUrl = `${this.config.appOrigin}/verify?token=${encodeURIComponent(token)}`;
 
     let emailDelivered = false;
     try {
       await this.emailService.sendVerificationEmail({
-        to: this.findUserById(userId)?.email ?? "",
+        to: email,
         name,
         verificationUrl,
         expiresAt,
@@ -372,7 +315,7 @@ export class AuthService {
     return { emailDelivered };
   }
 
-  private async notifySignup(user: UserRow, meta: SessionMeta): Promise<void> {
+  private async notifySignup(user: UserDoc, meta: SessionMeta): Promise<void> {
     if (!this.config.signupNotificationsEnabled) return;
     try {
       await this.emailService.sendSignupNotification({
@@ -396,16 +339,18 @@ export class AuthService {
     }
   }
 
-  private audit(
+  private async audit(
     type: string,
     userId: string | null,
     metadata: Record<string, unknown>,
     ip: string | null | undefined,
-  ): void {
-    this.db
-      .prepare(
-        "INSERT INTO audit_events (id, type, user_id, metadata, ip, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-      )
-      .run(createId(), type, userId, JSON.stringify(metadata), ip ?? null, new Date().toISOString());
+  ): Promise<void> {
+    await this.repositories.audit.record({
+      type,
+      userId,
+      metadata,
+      ip: ip ?? null,
+      createdAt: new Date(),
+    });
   }
 }

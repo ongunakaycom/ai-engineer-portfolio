@@ -1,15 +1,26 @@
 services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+
   backend:
     build:
       context: ..
       dockerfile: infra/backend.Dockerfile
     restart: unless-stopped
+    depends_on:
+      - mongo
     environment:
       NODE_ENV: production
       PORT: 4000
       HOST: 0.0.0.0
       APP_ORIGIN: ${APP_ORIGIN:-http://localhost:3000}
-      DATABASE_PATH: /app/data/portfolio.db
+      MONGODB_URI: ${MONGODB_URI:-mongodb://mongo:27017}
+      MONGODB_DB: ${MONGODB_DB:-portfolio}
       TRUST_PROXY: "true"
       GROQ_API_KEY: ${GROQ_API_KEY:-}
       GROQ_MODEL: ${GROQ_MODEL:-openai/gpt-oss-120b}
@@ -23,8 +34,6 @@ services:
       SIGNUP_NOTIFICATION_EMAIL: ${SIGNUP_NOTIFICATION_EMAIL:-info@ongunakay.com}
     ports:
       - "4000:4000"
-    volumes:
-      - portfolio-data:/app/data
 
   frontend:
     build:
@@ -40,4 +49,4 @@ services:
       - "3000:3000"
 
 volumes:
-  portfolio-data:
+  mongo-data:

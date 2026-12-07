@@ -15,9 +15,9 @@
                                       └───────┬──────────┬──────────┘
                                               │          │
                               ┌───────────────▼──┐   ┌───▼─────────────────┐
-                              │ SQLite (WAL)     │   │ Groq API            │
-                              │ users, sessions, │   │                     │
-                              │ quota, audit     │   └─────────────────────┘
+                              │ MongoDB           │   │ Groq API            │
+                              │ users, sessions,  │   │                     │
+                              │ tokens, quota     │   └─────────────────────┘
                               └──────────────────┘
                                               │
                                       ┌───────▼────────┐
@@ -46,9 +46,9 @@ Fastify service, which keeps the session cookie first-party and avoids CORS.
 3. **Session resolution** — the opaque cookie token is hashed and looked up in
    `sessions`; expired sessions and unverified users are rejected with `401`.
 4. **Validation** — the question must be 3–500 characters.
-5. **Quota reservation** — a transaction inserts the daily row and performs a
-   conditional `UPDATE ... WHERE question_count < limit`. Exactly three requests
-   can succeed per user per UTC day, even under concurrency.
+5. **Quota reservation** — one conditional update with an upsert reserves a
+   question while the counter is below the limit. Exactly three requests can
+   succeed per user per UTC day, even under concurrency.
 6. **Retrieval** — TF-IDF ranking over the CV sections returns five grounded
    chunks with stable citation IDs.
 7. **Generation** — Groq receives a strict system instruction plus the retrieved
@@ -60,17 +60,25 @@ Fastify service, which keeps the session cookie first-party and avoids CORS.
 
 ## Data model
 
-| Table | Purpose |
-|---|---|
-| `users` | Normalised email, bcrypt password hash, optional name, verification timestamp. |
-| `email_verification_tokens` | SHA-256 hashes of single-use tokens, expiry, consumption timestamp. |
-| `password_reset_tokens` | SHA-256 hashes of single-use reset tokens, expiry, consumption timestamp. |
-| `sessions` | SHA-256 hashes of opaque session tokens, expiry, IP, user agent. |
-| `cv_usage` | `(user_id, usage_date)` primary key with a bounded question counter. |
-| `audit_events` | Registration, verification, login, logout, and failed-login events. |
+MongoDB collections, accessed through repository interfaces in
+`backend/src/db/repository.ts`:
 
-SQLite runs in WAL mode with foreign keys enabled and a busy timeout. The schema
-is applied through versioned, idempotent migrations (`PRAGMA user_version`).
+| Collection | Purpose |
+|---|---|
+| `users` | Normalised email, bcrypt password hash, optional name, verification timestamp. Unique `email` index. |
+| `email_verification_tokens` | SHA-256 hashes of single-use tokens, expiry, consumption timestamp. TTL index on `expiresAt`. |
+| `password_reset_tokens` | SHA-256 hashes of single-use reset tokens, expiry, consumption timestamp. TTL index on `expiresAt`. |
+| `sessions` | SHA-256 hashes of opaque session tokens, expiry, IP, user agent. Unique `tokenHash`, TTL index on `expiresAt`. |
+| `cv_usage` | One document per `(userId, usageDate)` with a bounded question counter. |
+| `audit_events` | Registration, verification, login, logout, password resets, and failed-login events. |
+
+Indexes are created at startup (`createMongoRepositories`). The quota uses an
+atomic conditional `updateOne` with `upsert`; a duplicate-key result means the
+daily limit was reached, and provider failures decrement the counter.
+
+Production uses a dedicated MongoDB Atlas cluster and database; tests use
+in-memory repositories, with opt-in integration tests against a disposable
+MongoDB server.
 
 ## Auth model
 
@@ -97,9 +105,10 @@ consuming quota.
 
 ## Deliberate trade-offs
 
-- **SQLite over Postgres** — the dataset is tiny and single-writer, and SQLite
-  keeps the demo deployable without external infrastructure. The repository
-  boundary is isolated enough to swap in Postgres later.
+- **MongoDB over an embedded database** — persistence is independent of the Fly
+  machine, so deploys and scaling do not touch user data. Unique and TTL indexes
+  express invariants directly, and the repository boundary keeps the domain
+  testable with in-memory implementations.
 - **TF-IDF over a vector store** — the corpus is nine static sections. Lexical
   retrieval is deterministic, testable, and fast. Embeddings can be added behind
   the same `CvRetriever` interface.
@@ -113,5 +122,6 @@ consuming quota.
 1. Add a provider by implementing `AiClient` and selecting it in `createAiClient`.
 2. Add a vector retriever by preserving the `retrieve(question): RetrievedChunk[]`
    shape.
-3. Add Postgres by porting the SQL in the service modules behind repositories.
+3. Add another database by implementing the repository interfaces in
+   `backend/src/db/repository.ts`.
 4. Add SSO by issuing the same opaque session after an OIDC callback.

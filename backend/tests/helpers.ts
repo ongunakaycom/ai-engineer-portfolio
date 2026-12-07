@@ -1,6 +1,7 @@
 import type { FastifyInstance } from "fastify";
 import { buildApp } from "../src/app";
 import { loadConfig, type AppConfig } from "../src/config/env";
+import { createMemoryRepositories } from "../src/db/memory-repositories";
 import { AppError } from "../src/lib/errors";
 import type { AiClient, AiGenerationInput } from "../src/modules/ai/types";
 import type {
@@ -64,7 +65,6 @@ export class FakeAiClient implements AiClient {
 export function testConfig(overrides: Record<string, string | undefined> = {}): AppConfig {
   return loadConfig({
     NODE_ENV: "test",
-    DATABASE_PATH: ":memory:",
     BCRYPT_ROUNDS: "4",
     APP_ORIGIN: "http://localhost:3000",
     LOG_LEVEL: "silent",
@@ -96,6 +96,7 @@ export async function createTestContext(
   const ai = new FakeAiClient();
   const app = await buildApp({
     config,
+    repositories: createMemoryRepositories(),
     emailService: email,
     aiClient: options.aiClient === undefined ? ai : options.aiClient,
     logger: false,

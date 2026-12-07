@@ -48,11 +48,11 @@ export function sessionToken(request: FastifyRequest, config: AppConfig): string
 export function createRequireUser(
   config: AppConfig,
   sessions: SessionService,
-): (request: FastifyRequest) => AuthUser {
-  return (request: FastifyRequest): AuthUser => {
+): (request: FastifyRequest) => Promise<AuthUser> {
+  return async (request: FastifyRequest): Promise<AuthUser> => {
     const token = sessionToken(request, config);
     if (!token) throw unauthenticated();
-    const user = sessions.resolve(token);
+    const user = await sessions.resolve(token);
     if (!user) throw unauthenticated("Your session has expired. Sign in again.");
     return user;
   };

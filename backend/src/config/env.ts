@@ -22,7 +22,8 @@ const envSchema = z.object({
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace", "silent"]).default("info"),
   TRUST_PROXY: booleanFromEnv(false),
 
-  DATABASE_PATH: z.string().default("./data/portfolio.db"),
+  MONGODB_URI: optionalString,
+  MONGODB_DB: z.string().trim().min(1).default("portfolio"),
   APP_ORIGIN: z.string().url().default("http://localhost:3000"),
   ADDITIONAL_ALLOWED_ORIGINS: z.string().default(""),
 
@@ -65,7 +66,8 @@ export interface AppConfig {
   logLevel: string;
   trustProxy: boolean;
 
-  databasePath: string;
+  mongodbUri?: string;
+  mongodbDbName: string;
   appOrigin: string;
   allowedOrigins: string[];
 
@@ -143,7 +145,8 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     logLevel: value.LOG_LEVEL,
     trustProxy: value.TRUST_PROXY,
 
-    databasePath: value.DATABASE_PATH,
+    mongodbUri: value.MONGODB_URI,
+    mongodbDbName: value.MONGODB_DB,
     appOrigin,
     allowedOrigins,
 

@@ -4,7 +4,8 @@ import helmet from "@fastify/helmet";
 import rateLimit from "@fastify/rate-limit";
 import { CV_SECTIONS, PROFILE } from "@portfolio/shared";
 import { loadConfig, type AppConfig } from "./config/env";
-import { createDatabase, type Db } from "./db/database";
+import type { Repositories } from "./db/repository";
+import { createMongoRepositories } from "./db/mongo-repositories";
 import { AppError, forbiddenOrigin } from "./lib/errors";
 import type { Logger } from "./lib/logger";
 import { createRequireUser } from "./http/session";
@@ -25,7 +26,7 @@ export const SERVICE_VERSION = "2.0.0";
 
 export interface BuildAppOptions {
   config?: AppConfig;
-  db?: Db;
+  repositories?: Repositories;
   emailService?: EmailService;
   aiClient?: AiClient | null;
   logger?: boolean;
@@ -41,7 +42,6 @@ const REDACT_PATHS = [
 
 export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyInstance> {
   const config = options.config ?? loadConfig();
-  const db = options.db ?? createDatabase(config.databasePath);
 
   const app = Fastify({
     logger:
@@ -57,6 +57,21 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   });
 
   const logger = app.log as unknown as Logger;
+
+  let repositories = options.repositories;
+  if (!repositories) {
+    if (!config.mongodbUri) {
+      throw new Error(
+        "MONGODB_URI is required. Set it in the environment or pass repositories to buildApp().",
+      );
+    }
+    repositories = await createMongoRepositories(
+      config.mongodbUri,
+      config.mongodbDbName,
+      logger,
+    );
+  }
+  const repos = repositories;
 
   await app.register(helmet, {
     contentSecurityPolicy: false,
@@ -96,9 +111,9 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   const emailService = options.emailService ?? createEmailService(config, logger);
   const aiClient =
     options.aiClient !== undefined ? options.aiClient : createAiClient(config, logger);
-  const sessions = new SessionService(db, config);
-  const auth = new AuthService(db, config, sessions, emailService, logger);
-  const quota = new QuotaService(db, config.dailyCvQuestionLimit);
+  const sessions = new SessionService(repos, config);
+  const auth = new AuthService(repos, config, sessions, emailService, logger);
+  const quota = new QuotaService(repos, config.dailyCvQuestionLimit);
   const chat = new ChatService(
     aiClient,
     new CvRetriever(),
@@ -111,10 +126,23 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   registerChatRoutes(app, config, requireUser, chat, quota);
 
   app.get("/api/health", async (_request, reply) => {
+    try {
+      await repos.ping();
+    } catch (error) {
+      app.log.error({ err: error }, "Database health check failed");
+      return reply.code(503).send({
+        status: "degraded",
+        service: "portfolio-backend",
+        version: SERVICE_VERSION,
+        timestamp: new Date().toISOString(),
+      });
+    }
+
     return reply.send({
       status: "ok",
       service: "portfolio-backend",
       version: SERVICE_VERSION,
+      database: "ok",
       timestamp: new Date().toISOString(),
     });
   });
@@ -163,7 +191,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   });
 
   app.addHook("onClose", async () => {
-    db.close();
+    await repos.close();
   });
 
   return app;

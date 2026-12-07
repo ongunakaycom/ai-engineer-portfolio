@@ -38,7 +38,7 @@ export class ChatService {
       );
     }
 
-    const consumption = this.quota.consume(userId);
+    const consumption = await this.quota.consume(userId);
     if (!consumption.allowed) {
       throw new AppError({
         statusCode: 429,
@@ -63,11 +63,11 @@ export class ChatService {
         answer,
         model: this.ai.model,
         citations,
-        quota: this.quota.getSnapshot(userId),
+        quota: await this.quota.getSnapshot(userId),
       };
     } catch (error) {
       // A failed generation should not consume the user's daily allowance.
-      this.quota.refund(userId);
+      await this.quota.refund(userId);
       throw error;
     }
   }

@@ -9,20 +9,20 @@ import type { QuotaService } from "../quota/service";
 export function registerChatRoutes(
   app: FastifyInstance,
   config: AppConfig,
-  requireUser: (request: FastifyRequest) => AuthUser,
+  requireUser: (request: FastifyRequest) => Promise<AuthUser>,
   chat: ChatService,
   quota: QuotaService,
 ): void {
   app.get("/api/chat/quota", async (request, reply) => {
-    const user = requireUser(request);
-    return reply.send(quota.getSnapshot(user.id));
+    const user = await requireUser(request);
+    return reply.send(await quota.getSnapshot(user.id));
   });
 
   app.post(
     "/api/chat",
     { config: { rateLimit: { max: config.chatRateLimitMax, timeWindow: "1 minute" } } },
     async (request, reply) => {
-      const user = requireUser(request);
+      const user = await requireUser(request);
       const body = parse(questionSchema, request.body);
       const result = await chat.ask(user.id, body.question);
       return reply.send(result);

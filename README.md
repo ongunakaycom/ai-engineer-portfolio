@@ -50,7 +50,7 @@ Fastify 5 backend
    ├── Quota: 3 CV questions per user per UTC day (atomic counter)
    ├── CV RAG: TF-IDF retrieval over structured CV sections
    ├── Groq generation with citations
-   ├── SQLite (WAL) for users, sessions, quota, audit events
+   ├── MongoDB for users, sessions, tokens, quota, and audit events
    └── SMTP verification email + info@ongunakay.com signup notification
 ```
 
@@ -80,7 +80,7 @@ More detail: [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) and
 │   │   ├── modules/quota/    # Atomic UTC daily quota
 │   │   ├── security/         # Disposable domains, origin policy, email policy
 │   │   ├── services/email/   # SMTP transport, templates, log mode
-│   │   └── db/               # SQLite schema and migrations
+│   │   └── db/               # Repository interfaces, MongoDB and in-memory implementations
 │   └── tests/                # Integration + unit tests (Fastify inject)
 ├── shared/                   # API contracts, CV content, profile, projects
 ├── infra/                    # Dockerfiles and compose stack
@@ -112,9 +112,8 @@ POST /api/chat
 
 - Limit: `DAILY_CV_QUESTION_LIMIT` (default **3**).
 - Scope: per authenticated user, per UTC calendar day.
-- Enforcement: a SQLite transaction with a conditional
-  `UPDATE ... WHERE question_count < limit`, so concurrent requests cannot
-  exceed the limit.
+- Enforcement: a single conditional MongoDB update with an upsert, so
+  concurrent requests cannot exceed the limit.
 - Reset: `00:00 UTC`; the API returns the exact `resetAt` instant.
 - Refund: a failed AI generation refunds the reserved question.
 
@@ -256,7 +255,8 @@ The frontend proxies `/api/*` to `BACKEND_URL` (default `http://localhost:4000`)
 |---|---|---|
 | `NODE_ENV` | `development` | `development`, `test`, or `production` |
 | `PORT` / `HOST` | `4000` / `0.0.0.0` | API bind address |
-| `DATABASE_PATH` | `./data/portfolio.db` | SQLite path (`:memory:` for tests) |
+| `MONGODB_URI` | empty | MongoDB connection string (Fly secret in production) |
+| `MONGODB_DB` | `portfolio` | Database name used by the application |
 | `APP_ORIGIN` | `http://localhost:3000` | Verification links, CSRF origin, cookie policy |
 | `ADDITIONAL_ALLOWED_ORIGINS` | empty | Extra comma-separated origins |
 | `TRUST_PROXY` | `false` | Enable behind a trusted reverse proxy |
@@ -325,13 +325,13 @@ unverified/forbidden origin, `409` existing account, `422` disposable email,
 npm run secret:scan   # tracked-file credential scan
 npm run lint          # ESLint across workspaces
 npm run typecheck     # TypeScript across workspaces
-npm run test          # 27 backend + 17 frontend tests
+npm run test          # 33 backend + 17 frontend tests
 npm run build         # tsup backend + Next.js production build
 npm run verify        # all of the above in order
 ```
 
-Backend tests use Fastify's `inject()` with an in-memory SQLite database, a
-captured in-memory email service, and a fake AI client. They cover:
+Backend tests use Fastify's `inject()` with in-memory repositories, a captured
+in-memory email service, and a fake AI client. They cover:
 
 - disposable domain rejection (including subdomains),
 - unverified login rejection,
@@ -347,6 +347,18 @@ captured in-memory email service, and a fake AI client. They cover:
 
 Frontend tests cover quota countdown formatting, date/time display, registration,
 login, and question validation.
+
+The repository layer is also covered by opt-in integration tests against a real
+MongoDB server:
+
+```bash
+MONGODB_URI_TEST="mongodb://localhost:27017" npm run test:mongo --workspace @portfolio/backend
+```
+
+They verify unique email enforcement, single-use tokens, session resolution and
+revocation, quota atomicity and refunds, the health ping, and a full
+register → verify → session HTTP flow. They are skipped when `MONGODB_URI_TEST`
+is not set.
 
 ---
 
@@ -377,13 +389,13 @@ stored in the repository; CI uses GitHub-provided tokens and optional secrets.
 
 ### Backend on Fly.io
 
-`fly.toml` and `.dockerignore` are committed, so the backend can be deployed
-with a persistent SQLite volume:
+`fly.toml` and `.dockerignore` are committed. The backend stores all state in
+MongoDB; `MONGODB_URI` is a Fly secret and `MONGODB_DB` defaults to `portfolio`.
 
 ```bash
 flyctl apps create ongunakay-portfolio-api
-flyctl volumes create portfolio_data --region fra --size 1 --app ongunakay-portfolio-api
 flyctl secrets set --app ongunakay-portfolio-api \
+  MONGODB_URI="mongodb+srv://<user>:<password>@<cluster-host>/portfolio?retryWrites=true&w=majority" \
   GROQ_API_KEY=<key> \
   EMAIL_DELIVERY_MODE=smtp \
   SMTP_HOST=smtp.gmail.com \
@@ -396,14 +408,9 @@ flyctl secrets set --app ongunakay-portfolio-api \
 flyctl deploy --config fly.toml --ha=false --remote-only
 ```
 
-`APP_ORIGIN`, `DATABASE_PATH=/app/data/portfolio.db`, and `TRUST_PROXY` are set
-in `fly.toml`. The health check is `GET /api/health`.
-
-The `[mounts]` block in `fly.toml` attaches `portfolio_data` to `/app/data` and
-is required in production. Without it the SQLite file lives on the ephemeral
-root filesystem and every deploy silently wipes all users and sessions. Verify
-the mount with `flyctl volumes list` (the volume must show an attached VM) and
-`df -h /app/data` inside the machine.
+`APP_ORIGIN` and `TRUST_PROXY` are set in `fly.toml`. The health check is
+`GET /api/health`; it returns `503` when MongoDB is unreachable. No Fly volume
+is used or required.
 
 ### Vercel frontend
 
@@ -428,19 +435,20 @@ GROQ_API_KEY=<key> SMTP_HOST=<host> SMTP_USER=<user> SMTP_PASS=<pass> \
 
 - Frontend: <http://localhost:3000>
 - Backend: <http://localhost:4000>
-- SQLite data persists in the `portfolio-data` volume.
+- MongoDB: <mongodb://localhost:27017> (data in the `mongo-data` volume)
 
 ### Operations
 
-- **Backups** — snapshot the SQLite volume before deployments or schema changes.
+- **Backups** — use MongoDB Atlas continuous backups or `mongodump`; no volume
+  snapshots are involved.
 - **Quota resets** — automatic at 00:00 UTC; no cron required.
 - **Verification email** — monitor SMTP failures in logs; users can request a
   resend from the login screen.
-- **Audit trail** — `audit_events` records registration, verification, login,
-  logout, password resets, and failed-login events without storing passwords or
-  tokens.
-- **Key rotation** — rotate Groq and SMTP credentials in the secret store and
-  redeploy; no application changes required.
+- **Audit trail** — the `audit_events` collection records registration,
+  verification, login, logout, password resets, and failed-login events without
+  storing passwords or tokens.
+- **Key rotation** — rotate Groq, SMTP, and MongoDB credentials in the secret
+  store and redeploy; no application changes required.
 
 ---
 
@@ -448,7 +456,7 @@ GROQ_API_KEY=<key> SMTP_HOST=<host> SMTP_USER=<user> SMTP_PASS=<pass> \
 
 | Decision | Rationale |
 |---|---|
-| SQLite (WAL) | Zero external infrastructure for a small dataset; atomic transactions for quota. Easy to replace behind services. |
+| MongoDB | Managed persistence independent of app machines; unique indexes enforce email and token invariants, TTL indexes expire sessions and tokens, and an atomic conditional update enforces the quota. |
 | TF-IDF retrieval | Nine structured CV sections do not justify a vector database. Deterministic, testable, fast, and fully offline. |
 | Server-side Next rewrite | First-party cookie, no CORS, no token in browser storage. |
 | Opaque sessions | Revocable server-side, no JWT invalidation problem. |

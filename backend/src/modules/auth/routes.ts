@@ -24,7 +24,7 @@ export function registerAuthRoutes(
 ): void {
   app.get("/api/auth/session", async (request, reply) => {
     const token = sessionToken(request, config);
-    const user = token ? auth.resolveSession(token) : null;
+    const user = token ? await auth.resolveSession(token) : null;
     return reply.send({ user });
   });
 
@@ -105,8 +105,8 @@ export function registerAuthRoutes(
 
   app.post("/api/auth/logout", async (request, reply) => {
     const token = sessionToken(request, config);
-    const user = token ? auth.resolveSession(token) : null;
-    if (token) auth.logout(token, user?.id);
+    const user = token ? await auth.resolveSession(token) : null;
+    if (token) await auth.logout(token, user?.id);
     clearSessionCookie(reply, config);
     return reply.send({ message: "Signed out." });
   });

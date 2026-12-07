@@ -1,6 +1,7 @@
 import type { AuthUser } from "@portfolio/shared";
 import type { AppConfig } from "../../config/env";
-import type { Db } from "../../db/database";
+import type { Repositories } from "../../db/repository";
+import type { UserDoc } from "../../db/types";
 import { createId, createOpaqueToken, hashToken } from "../../lib/crypto";
 import { addDays } from "../../lib/time";
 
@@ -14,92 +15,63 @@ export interface SessionRecord {
   expiresAt: Date;
 }
 
-export interface UserRow {
-  id: string;
-  email: string;
-  name: string | null;
-  password_hash: string;
-  email_verified_at: string | null;
-  created_at: string;
-  updated_at: string;
-}
-
-interface SessionUserRow extends UserRow {
-  session_expires_at: string;
-}
-
-export function toAuthUser(row: UserRow): AuthUser {
+export function toAuthUser(user: UserDoc): AuthUser {
   return {
-    id: row.id,
-    email: row.email,
-    name: row.name,
-    emailVerified: row.email_verified_at !== null,
-    createdAt: row.created_at,
+    id: user.id,
+    email: user.email,
+    name: user.name,
+    emailVerified: user.emailVerifiedAt !== null,
+    createdAt: user.createdAt.toISOString(),
   };
 }
 
 export class SessionService {
   constructor(
-    private readonly db: Db,
+    private readonly repositories: Repositories,
     private readonly config: AppConfig,
   ) {}
 
-  create(userId: string, meta: SessionMeta = {}): SessionRecord {
+  async create(userId: string, meta: SessionMeta = {}): Promise<SessionRecord> {
     const token = createOpaqueToken(32);
     const now = new Date();
     const expiresAt = addDays(now, this.config.sessionTtlDays);
 
-    this.db
-      .prepare(
-        `INSERT INTO sessions (id, user_id, token_hash, expires_at, created_at, last_seen_at, ip, user_agent)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      )
-      .run(
-        createId(),
-        userId,
-        hashToken(token),
-        expiresAt.toISOString(),
-        now.toISOString(),
-        now.toISOString(),
-        meta.ip ?? null,
-        meta.userAgent?.slice(0, 512) ?? null,
-      );
+    await this.repositories.sessions.create({
+      id: createId(),
+      userId,
+      tokenHash: hashToken(token),
+      expiresAt,
+      createdAt: now,
+      lastSeenAt: now,
+      ip: meta.ip ?? null,
+      userAgent: meta.userAgent?.slice(0, 512) ?? null,
+    });
 
     return { token, expiresAt };
   }
 
-  resolve(token: string): AuthUser | null {
+  async resolve(token: string): Promise<AuthUser | null> {
     if (!token || token.length > 512) return null;
 
-    const now = new Date().toISOString();
-    const row = this.db
-      .prepare(
-        `SELECT u.*, s.expires_at AS session_expires_at
-         FROM sessions s
-         JOIN users u ON u.id = s.user_id
-         WHERE s.token_hash = ? AND s.expires_at > ?`,
-      )
-      .get(hashToken(token), now) as SessionUserRow | undefined;
+    const tokenHash = hashToken(token);
+    const now = new Date();
+    const result = await this.repositories.sessions.findValid(tokenHash, now);
+    if (!result || result.user.emailVerifiedAt === null) return null;
 
-    if (!row || row.email_verified_at === null) return null;
-
-    this.db
-      .prepare("UPDATE sessions SET last_seen_at = ? WHERE token_hash = ?")
-      .run(now, hashToken(token));
-
-    return toAuthUser(row);
+    await this.repositories.sessions.touch(tokenHash, now);
+    return toAuthUser(result.user);
   }
 
-  revoke(token: string): void {
+  async revoke(token: string): Promise<void> {
     if (!token) return;
-    this.db.prepare("DELETE FROM sessions WHERE token_hash = ?").run(hashToken(token));
+    await this.repositories.sessions.deleteByTokenHash(hashToken(token));
   }
 
-  revokeAllForUser(userId: string): void {
-    this.db.prepare("DELETE FROM sessions WHERE user_id = ?").run(userId);
+  async revokeAllForUser(userId: string): Promise<void> {
+    await this.repositories.sessions.deleteByUserId(userId);
   }
 
-  deleteExpired(now: Date = new Date()): void {
-    this.db.prepare("DELETE FROM sessions WHERE expires_at <= ?").run(now.toISOString());
+  async deleteExpired(now: Date = new Date()): Promise<void> {
+    await this.repositories.sessions.deleteExpired(now);
   }
 }

@@ -13,7 +13,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "test:mongo": "vitest run tests/mongo.test.ts"
   },
   "dependencies": {
     "@fastify/cookie": "^11.1.5",
@@ -21,15 +22,14 @@
     "@fastify/rate-limit": "^11.3.0",
     "@portfolio/shared": "*",
     "bcryptjs": "^3.0.3",
-    "better-sqlite3": "^13.2.0",
     "dotenv": "^18.0.10",
     "fastify": "^5.12.8",
+    "mongodb": "^6.20.0",
     "nodemailer": "^10.6.3",
     "zod": "^4.6.5"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@types/better-sqlite3": "^9.6.0",
     "@types/node": "^26.6.11",
     "@types/nodemailer": "^8.0.2",
     "@vitest/coverage-v8": "^5.1.2",
