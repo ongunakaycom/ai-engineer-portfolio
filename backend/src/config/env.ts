@@ -23,7 +23,7 @@ const envSchema = z.object({
   TRUST_PROXY: booleanFromEnv(false),
 
   MONGODB_URI: optionalString,
-  MONGODB_DB: z.string().trim().min(1).default("portfolio"),
+  MONGODB_DB: z.string().trim().min(1).default("ai-engineer-portfolio"),
   APP_ORIGIN: z.string().url().default("http://localhost:3000"),
   ADDITIONAL_ALLOWED_ORIGINS: z.string().default(""),
 

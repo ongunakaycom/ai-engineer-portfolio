@@ -256,7 +256,7 @@ The frontend proxies `/api/*` to `BACKEND_URL` (default `http://localhost:4000`)
 | `NODE_ENV` | `development` | `development`, `test`, or `production` |
 | `PORT` / `HOST` | `4000` / `0.0.0.0` | API bind address |
 | `MONGODB_URI` | empty | MongoDB connection string (Fly secret in production) |
-| `MONGODB_DB` | `portfolio` | Database name used by the application |
+| `MONGODB_DB` | `ai-engineer-portfolio` | Database name used by the application |
 | `APP_ORIGIN` | `http://localhost:3000` | Verification links, CSRF origin, cookie policy |
 | `ADDITIONAL_ALLOWED_ORIGINS` | empty | Extra comma-separated origins |
 | `TRUST_PROXY` | `false` | Enable behind a trusted reverse proxy |
@@ -390,12 +390,12 @@ stored in the repository; CI uses GitHub-provided tokens and optional secrets.
 ### Backend on Fly.io
 
 `fly.toml` and `.dockerignore` are committed. The backend stores all state in
-MongoDB; `MONGODB_URI` is a Fly secret and `MONGODB_DB` defaults to `portfolio`.
+MongoDB; `MONGODB_URI` is a Fly secret and `MONGODB_DB` defaults to `ai-engineer-portfolio`.
 
 ```bash
 flyctl apps create ongunakay-portfolio-api
 flyctl secrets set --app ongunakay-portfolio-api \
-  MONGODB_URI="mongodb+srv://<user>:<password>@<cluster-host>/portfolio?retryWrites=true&w=majority" \
+  MONGODB_URI="mongodb+srv://<user>:<password>@<cluster-host>/ai-engineer-portfolio?retryWrites=true&w=majority" \
   GROQ_API_KEY=<key> \
   EMAIL_DELIVERY_MODE=smtp \
   SMTP_HOST=smtp.gmail.com \
