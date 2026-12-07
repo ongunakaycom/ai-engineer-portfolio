@@ -10,7 +10,7 @@ RUN npm ci --workspace @portfolio/frontend --include-workspace-root
 
 COPY . .
 ARG BACKEND_URL=http://backend:4000
-ARG NEXT_PUBLIC_SITE_URL=https://ongunakay.com
+ARG NEXT_PUBLIC_SITE_URL=https://ai-engineer-portfolio-plum.vercel.app
 ENV BACKEND_URL=$BACKEND_URL
 ENV NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL
 RUN npm run build --workspace @portfolio/frontend

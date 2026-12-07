@@ -6,7 +6,7 @@ import { AuthProvider } from "@/components/auth-provider";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://ongunakay.com";
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://ai-engineer-portfolio-plum.vercel.app";
 const description =
   "Portfolio of Ongun Akay — Senior Cloud, DevSecOps & AI Systems Architect / Engineer. Secure cloud platforms, zero-trust delivery, and production AI systems powered by Gemini.";
 
