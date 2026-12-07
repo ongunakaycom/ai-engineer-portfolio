@@ -67,6 +67,23 @@ export interface ResendVerificationRequest {
   email: string;
 }
 
+export interface ForgotPasswordRequest {
+  email: string;
+}
+
+export interface ForgotPasswordResponse {
+  message: string;
+}
+
+export interface ResetPasswordRequest {
+  token: string;
+  password: string;
+}
+
+export interface ResetPasswordResponse {
+  message: string;
+}
+
 export interface QuotaSnapshot {
   limit: number;
   used: number;
@@ -129,6 +146,7 @@ export type ApiErrorCode =
   | "EMAIL_ALREADY_REGISTERED"
   | "DISPOSABLE_EMAIL_NOT_ALLOWED"
   | "INVALID_VERIFICATION_TOKEN"
+  | "INVALID_RESET_TOKEN"
   | "QUOTA_EXCEEDED"
   | "AI_NOT_CONFIGURED"
   | "AI_PROVIDER_ERROR"

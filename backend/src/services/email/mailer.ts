@@ -1,8 +1,9 @@
 import nodemailer, { type Transporter } from "nodemailer";
 import type { AppConfig } from "../../config/env";
-import { signupNotificationEmail, verificationEmail } from "./templates";
+import { passwordResetEmail, signupNotificationEmail, verificationEmail } from "./templates";
 import type {
   EmailService,
+  PasswordResetEmailInput,
   SignupNotificationInput,
   VerificationEmailInput,
 } from "./types";
@@ -28,6 +29,19 @@ class LogEmailService implements EmailService {
         verificationUrl: input.verificationUrl,
       },
       "Email delivery is in log mode. Verification link logged for local development.",
+    );
+  }
+
+  async sendPasswordResetEmail(input: PasswordResetEmailInput): Promise<void> {
+    const template = passwordResetEmail(input);
+    this.logger.info(
+      {
+        emailMode: "log",
+        to: input.to,
+        subject: template.subject,
+        resetUrl: input.resetUrl,
+      },
+      "Email delivery is in log mode. Password reset link logged for local development.",
     );
   }
 
@@ -129,6 +143,16 @@ class SmtpEmailService implements EmailService {
 
   async sendVerificationEmail(input: VerificationEmailInput): Promise<void> {
     const template = verificationEmail(input);
+    await this.send({
+      to: input.to,
+      subject: template.subject,
+      text: template.text,
+      html: template.html,
+    });
+  }
+
+  async sendPasswordResetEmail(input: PasswordResetEmailInput): Promise<void> {
+    const template = passwordResetEmail(input);
     await this.send({
       to: input.to,
       subject: template.subject,

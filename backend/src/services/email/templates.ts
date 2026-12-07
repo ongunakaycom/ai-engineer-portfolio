@@ -50,6 +50,44 @@ export function verificationEmail(input: {
   };
 }
 
+export function passwordResetEmail(input: {
+  name?: string | null;
+  resetUrl: string;
+  expiresAt: Date;
+}): { subject: string; text: string; html: string } {
+  const name = safeName(input.name);
+  const url = escapeHtml(input.resetUrl);
+  const expires = input.expiresAt.toISOString();
+
+  return {
+    subject: "Reset your password for the Ongun Akay portfolio",
+    text: [
+      `Hello ${name},`,
+      "",
+      "Use the link below to choose a new password for your portfolio account.",
+      "",
+      `Password reset link: ${input.resetUrl}`,
+      "",
+      `This link expires at ${expires} (UTC) and can be used once. If you did not request a reset, you can ignore this email; your password will not change.`,
+      "",
+      "Ongun Akay — Cloud, DevSecOps & AI Systems",
+    ].join("\n"),
+    html: `
+      <div style="font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;line-height:1.6;color:#111827;max-width:560px;margin:0 auto;padding:32px">
+        <p style="font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:#6b7280;margin:0 0 24px">Ongun Akay · Portfolio</p>
+        <h1 style="font-size:24px;line-height:1.25;margin:0 0 16px">Reset your password</h1>
+        <p>Hello ${escapeHtml(name)},</p>
+        <p>Use the button below to choose a new password for your portfolio account.</p>
+        <p style="margin:28px 0">
+          <a href="${url}" style="display:inline-block;background:#111827;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:600">Choose a new password</a>
+        </p>
+        <p style="font-size:13px;color:#6b7280">This link expires at ${escapeHtml(expires)} (UTC) and can be used once. If you did not request a reset, you can ignore this email; your password will not change.</p>
+        <p style="font-size:13px;color:#6b7280;word-break:break-all">If the button does not work, open: ${url}</p>
+      </div>
+    `,
+  };
+}
+
 export function signupNotificationEmail(input: {
   userId: string;
   email: string;

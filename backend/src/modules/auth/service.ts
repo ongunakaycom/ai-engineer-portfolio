@@ -8,6 +8,7 @@ import {
   disposableEmail,
   emailNotVerified,
   invalidCredentials,
+  invalidResetToken,
   invalidVerificationToken,
   validationError,
 } from "../../lib/errors";
@@ -34,6 +35,11 @@ export interface RegisterResult {
 interface VerificationRow extends UserRow {
   verification_id: string;
   verification_expires_at: string;
+}
+
+interface PasswordResetRow extends UserRow {
+  reset_id: string;
+  reset_expires_at: string;
 }
 
 export class AuthService {
@@ -155,6 +161,97 @@ export class AuthService {
 
     await this.issueVerificationToken(user.id, user.name, new Date());
     this.audit("user.verification_resent", user.id, { email }, null);
+  }
+
+  /**
+   * Always resolves without revealing whether the address exists. A reset link
+   * is only generated and emailed for a known account.
+   */
+  async requestPasswordReset(emailInput: string): Promise<void> {
+    const email = normalizeEmail(emailInput);
+    const user = this.findUserByEmail(email);
+    // Unverified accounts cannot sign in yet; they belong in the verification flow.
+    if (!user || !user.email_verified_at) return;
+
+    const now = new Date();
+    const token = createOpaqueToken(32);
+    const expiresAt = addHours(now, this.config.passwordResetTokenTtlHours);
+
+    this.db
+      .prepare(
+        "UPDATE password_reset_tokens SET consumed_at = ? WHERE user_id = ? AND consumed_at IS NULL",
+      )
+      .run(now.toISOString(), user.id);
+
+    this.db
+      .prepare(
+        `INSERT INTO password_reset_tokens (id, user_id, token_hash, expires_at, consumed_at, created_at)
+         VALUES (?, ?, ?, ?, NULL, ?)`,
+      )
+      .run(createId(), user.id, hashToken(token), expiresAt.toISOString(), now.toISOString());
+
+    this.audit("user.password_reset_requested", user.id, { email }, null);
+
+    const resetUrl = `${this.config.appOrigin}/reset-password?token=${encodeURIComponent(token)}`;
+    try {
+      await this.emailService.sendPasswordResetEmail({
+        to: user.email,
+        name: user.name,
+        resetUrl,
+        expiresAt,
+      });
+    } catch (error) {
+      // Keep the response generic; a failed send must not leak account state.
+      this.logger.error(
+        {
+          err: error,
+          userId: user.id,
+          emailMode: this.config.emailDeliveryMode,
+          smtpHost: this.config.smtpHost ?? null,
+        },
+        "Password reset email was not delivered.",
+      );
+    }
+  }
+
+  async resetPassword(
+    tokenInput: string,
+    password: string,
+    meta: SessionMeta = {},
+  ): Promise<void> {
+    const tokenHash = hashToken(tokenInput.trim());
+    const row = this.db
+      .prepare(
+        `SELECT t.id AS reset_id, t.expires_at AS reset_expires_at,
+                u.id, u.email, u.name, u.password_hash, u.email_verified_at, u.created_at, u.updated_at
+         FROM password_reset_tokens t
+         JOIN users u ON u.id = t.user_id
+         WHERE t.token_hash = ? AND t.consumed_at IS NULL`,
+      )
+      .get(tokenHash) as PasswordResetRow | undefined;
+
+    if (!row || new Date(row.reset_expires_at).getTime() <= Date.now()) {
+      throw invalidResetToken();
+    }
+
+    const passwordHash = await hashPassword(password, this.config.bcryptRounds);
+    const now = new Date();
+
+    this.db.transaction(() => {
+      this.db
+        .prepare("UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?")
+        .run(passwordHash, now.toISOString(), row.id);
+
+      this.db
+        .prepare(
+          "UPDATE password_reset_tokens SET consumed_at = ? WHERE user_id = ? AND consumed_at IS NULL",
+        )
+        .run(now.toISOString(), row.id);
+    })();
+
+    // A password change invalidates every existing session for the account.
+    this.sessions.revokeAllForUser(row.id);
+    this.audit("user.password_reset", row.id, { email: row.email }, meta.ip);
   }
 
   async login(

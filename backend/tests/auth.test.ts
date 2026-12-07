@@ -4,6 +4,7 @@ import {
   createTestContext,
   FailingEmailService,
   registerAndVerify,
+  tokenFromResetUrl,
   tokenFromVerificationUrl,
   type TestContext,
 } from "./helpers";
@@ -272,5 +273,116 @@ describe("authentication and onboarding", () => {
     expect(response.json()).toMatchObject({
       user: { email: "engineer@example.com", emailVerified: true },
     });
+  });
+
+  it("returns a generic reset response without revealing unknown accounts", async () => {
+    ctx = await createTestContext();
+
+    const response = await ctx.app.inject({
+      method: "POST",
+      url: "/api/auth/forgot-password",
+      payload: { email: "nobody@example.com" },
+    });
+
+    expect(response.statusCode).toBe(202);
+    expect(response.json()).toMatchObject({ message: expect.stringContaining("If an account") });
+    expect(ctx.email.passwordResetEmails).toHaveLength(0);
+  });
+
+  it("resets the password with a single-use link and revokes old sessions", async () => {
+    ctx = await createTestContext();
+    const { cookie: oldCookie } = await registerAndVerify(ctx);
+
+    const request = await ctx.app.inject({
+      method: "POST",
+      url: "/api/auth/forgot-password",
+      payload: { email: "engineer@example.com" },
+    });
+    expect(request.statusCode).toBe(202);
+    expect(ctx.email.passwordResetEmails).toHaveLength(1);
+
+    const token = tokenFromResetUrl(ctx.email.passwordResetEmails[0]!.resetUrl);
+
+    const reset = await ctx.app.inject({
+      method: "POST",
+      url: "/api/auth/reset-password",
+      payload: { token, password: "new-correct-horse" },
+    });
+    expect(reset.statusCode).toBe(200);
+
+    const staleSession = await ctx.app.inject({
+      method: "GET",
+      url: "/api/auth/session",
+      headers: { cookie: oldCookie },
+    });
+    expect(staleSession.json()).toMatchObject({ user: null });
+
+    const oldPassword = await ctx.app.inject({
+      method: "POST",
+      url: "/api/auth/login",
+      payload: { email: "engineer@example.com", password: "correct-horse-battery" },
+    });
+    expect(oldPassword.statusCode).toBe(401);
+
+    const newPassword = await ctx.app.inject({
+      method: "POST",
+      url: "/api/auth/login",
+      payload: { email: "engineer@example.com", password: "new-correct-horse" },
+    });
+    expect(newPassword.statusCode).toBe(200);
+
+    const replay = await ctx.app.inject({
+      method: "POST",
+      url: "/api/auth/reset-password",
+      payload: { token, password: "another-password" },
+    });
+    expect(replay.statusCode).toBe(400);
+    expect(replay.json()).toMatchObject({ error: { code: "INVALID_RESET_TOKEN" } });
+  });
+
+  it("invalidates the previous reset link when a new one is requested", async () => {
+    ctx = await createTestContext();
+    await registerAndVerify(ctx);
+
+    await ctx.app.inject({
+      method: "POST",
+      url: "/api/auth/forgot-password",
+      payload: { email: "engineer@example.com" },
+    });
+    await ctx.app.inject({
+      method: "POST",
+      url: "/api/auth/forgot-password",
+      payload: { email: "engineer@example.com" },
+    });
+    expect(ctx.email.passwordResetEmails).toHaveLength(2);
+
+    const first = tokenFromResetUrl(ctx.email.passwordResetEmails[0]!.resetUrl);
+    const second = tokenFromResetUrl(ctx.email.passwordResetEmails[1]!.resetUrl);
+
+    const oldToken = await ctx.app.inject({
+      method: "POST",
+      url: "/api/auth/reset-password",
+      payload: { token: first, password: "another-password" },
+    });
+    expect(oldToken.statusCode).toBe(400);
+    expect(oldToken.json()).toMatchObject({ error: { code: "INVALID_RESET_TOKEN" } });
+
+    const newToken = await ctx.app.inject({
+      method: "POST",
+      url: "/api/auth/reset-password",
+      payload: { token: second, password: "another-password" },
+    });
+    expect(newToken.statusCode).toBe(200);
+  });
+
+  it("rejects reset tokens that were never issued", async () => {
+    ctx = await createTestContext();
+    const response = await ctx.app.inject({
+      method: "POST",
+      url: "/api/auth/reset-password",
+      payload: { token: "not-a-real-reset-token-value", password: "correct-horse-battery" },
+    });
+    expect(response.statusCode).toBe(400);
+    expect(response.json()).toMatchObject({ error: { code: "INVALID_RESET_TOKEN" } });
   });
 });

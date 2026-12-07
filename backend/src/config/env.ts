@@ -32,6 +32,7 @@ const envSchema = z.object({
   BCRYPT_ROUNDS: z.coerce.number().int().min(4).max(15).default(12),
 
   VERIFICATION_TOKEN_TTL_HOURS: z.coerce.number().int().min(1).max(168).default(24),
+  PASSWORD_RESET_TOKEN_TTL_HOURS: z.coerce.number().int().min(1).max(24).default(1),
 
   DAILY_CV_QUESTION_LIMIT: z.coerce.number().int().min(1).max(100).default(3),
 
@@ -74,6 +75,7 @@ export interface AppConfig {
   bcryptRounds: number;
 
   verificationTokenTtlHours: number;
+  passwordResetTokenTtlHours: number;
   dailyCvQuestionLimit: number;
 
   groqApiKey?: string;
@@ -153,6 +155,7 @@ export function loadConfig(env: Record<string, string | undefined> = process.env
     bcryptRounds: value.BCRYPT_ROUNDS,
 
     verificationTokenTtlHours: value.VERIFICATION_TOKEN_TTL_HOURS,
+    passwordResetTokenTtlHours: value.PASSWORD_RESET_TOKEN_TTL_HOURS,
     dailyCvQuestionLimit: value.DAILY_CV_QUESTION_LIMIT,
 
     groqApiKey: value.GROQ_API_KEY,

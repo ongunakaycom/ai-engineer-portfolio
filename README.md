@@ -30,7 +30,7 @@ hygiene as first-class checks.
 - **Security by default** — strict CSP and headers, origin validation, bcrypt,
   rate limits, redacted logs, CodeQL, gitleaks, dependency audit, and a custom
   secret scanner.
-- **Verifiable quality** — 46 automated tests across both applications, full
+- **Verifiable quality** — 50 automated tests across both applications, full
   typecheck, lint, production builds, and live smoke checks.
 
 ---
@@ -130,6 +130,9 @@ POST /api/chat
 6. Verification creates the session and sends a signup notification to
    `info@ongunakay.com` (configurable with `SIGNUP_NOTIFICATION_EMAIL`).
 7. Onboarding, login, and chat endpoints are rate limited per IP.
+8. Password reset uses a single-use SHA-256-hashed token with a one-hour expiry,
+   revokes every active session on success, and returns a generic response so
+   accounts cannot be enumerated.
 
 ---
 
@@ -140,6 +143,7 @@ POST /api/chat
 | Sessions | 256-bit opaque tokens, SHA-256 at rest, `HttpOnly`, `SameSite=Lax`, `Secure` in production |
 | Passwords | bcrypt cost 12 by default; 10–72 character policy; dummy hash for unknown emails |
 | Email verification | Single-use hashed tokens, 24h expiry, resend invalidation, re-checked domain policy |
+| Password reset | Single-use hashed tokens, 1h expiry, new request invalidates the old link, all sessions revoked |
 | Disposable email | Built-in blocklist plus `DISPOSABLE_EMAIL_EXTRA_DOMAINS`; parent-domain matching |
 | Quota | Atomic server-side counter; UTC reset; refunds on provider failure |
 | CSRF | Origin allowlist on mutating API requests plus `SameSite` cookies |
@@ -261,6 +265,7 @@ The frontend proxies `/api/*` to `BACKEND_URL` (default `http://localhost:4000`)
 | `COOKIE_SECURE` | production-derived | Force secure cookies |
 | `BCRYPT_ROUNDS` | `12` | Password hashing cost |
 | `VERIFICATION_TOKEN_TTL_HOURS` | `24` | Verification link lifetime |
+| `PASSWORD_RESET_TOKEN_TTL_HOURS` | `1` | Password reset link lifetime |
 | `DAILY_CV_QUESTION_LIMIT` | `3` | Questions per user per UTC day |
 | `DISPOSABLE_EMAIL_EXTRA_DOMAINS` | empty | Extra blocked domains |
 | `GROQ_API_KEY` | empty | Groq API key |
@@ -300,6 +305,8 @@ All responses are JSON. Errors use:
 | `POST` | `/api/auth/register` | No | `201` | Creates unverified user, sends email; `emailDelivered` reports SMTP success |
 | `POST` | `/api/auth/verify-email` | No | `200` | Consumes token, creates session, notifies owner |
 | `POST` | `/api/auth/resend-verification` | No | `202` | Generic response to avoid enumeration |
+| `POST` | `/api/auth/forgot-password` | No | `202` | Generic response; emails a reset link for known accounts |
+| `POST` | `/api/auth/reset-password` | No | `200` | Consumes token, updates password, revokes sessions |
 | `POST` | `/api/auth/login` | No | `200` | Requires verified email |
 | `GET` | `/api/auth/session` | Cookie | `200` | Returns user or `null` |
 | `POST` | `/api/auth/logout` | Cookie | `200` | Revokes session and clears cookie |
@@ -329,6 +336,7 @@ captured in-memory email service, and a fake AI client. They cover:
 - disposable domain rejection (including subdomains),
 - unverified login rejection,
 - verification, replay rejection, resend invalidation,
+- password reset issue, single-use consumption, and session revocation,
 - owner notification sent exactly once,
 - unauthenticated chat/quota `401`,
 - exactly three questions then `429`,
@@ -423,7 +431,8 @@ GROQ_API_KEY=<key> SMTP_HOST=<host> SMTP_USER=<user> SMTP_PASS=<pass> \
 - **Verification email** — monitor SMTP failures in logs; users can request a
   resend from the login screen.
 - **Audit trail** — `audit_events` records registration, verification, login,
-  logout, and failed-login events without storing passwords or tokens.
+  logout, password resets, and failed-login events without storing passwords or
+  tokens.
 - **Key rotation** — rotate Groq and SMTP credentials in the secret store and
   redeploy; no application changes required.
 

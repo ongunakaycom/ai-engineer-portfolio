@@ -5,16 +5,22 @@ import { AppError } from "../src/lib/errors";
 import type { AiClient, AiGenerationInput } from "../src/modules/ai/types";
 import type {
   EmailService,
+  PasswordResetEmailInput,
   SignupNotificationInput,
   VerificationEmailInput,
 } from "../src/services/email/types";
 
 export class MemoryEmailService implements EmailService {
   readonly verificationEmails: VerificationEmailInput[] = [];
+  readonly passwordResetEmails: PasswordResetEmailInput[] = [];
   readonly notifications: SignupNotificationInput[] = [];
 
   async sendVerificationEmail(input: VerificationEmailInput): Promise<void> {
     this.verificationEmails.push(input);
+  }
+
+  async sendPasswordResetEmail(input: PasswordResetEmailInput): Promise<void> {
+    this.passwordResetEmails.push(input);
   }
 
   async sendSignupNotification(input: SignupNotificationInput): Promise<void> {
@@ -29,6 +35,8 @@ export class FailingEmailService implements EmailService {
     this.verificationAttempts.push(input);
     throw new Error("SMTP delivery failed: 554 Message rejected");
   }
+
+  async sendPasswordResetEmail(): Promise<void> {}
 
   async sendSignupNotification(): Promise<void> {}
 }
@@ -105,8 +113,16 @@ export function cookieFrom(response: { headers: Record<string, unknown> }): stri
 }
 
 export function tokenFromVerificationUrl(url: string): string {
+  return tokenFromUrl(url, "Verification");
+}
+
+export function tokenFromResetUrl(url: string): string {
+  return tokenFromUrl(url, "Password reset");
+}
+
+function tokenFromUrl(url: string, label: string): string {
   const token = new URL(url).searchParams.get("token");
-  if (!token) throw new Error("Verification URL does not contain a token");
+  if (!token) throw new Error(`${label} URL does not contain a token`);
   return token;
 }
 

@@ -60,6 +60,13 @@ export const invalidVerificationToken = () =>
     message: "This verification link is invalid or has expired.",
   });
 
+export const invalidResetToken = () =>
+  new AppError({
+    statusCode: 400,
+    code: "INVALID_RESET_TOKEN",
+    message: "This password reset link is invalid or has expired.",
+  });
+
 export const notFound = (message = "The requested resource was not found.") =>
   new AppError({ statusCode: 404, code: "NOT_FOUND", message });
 

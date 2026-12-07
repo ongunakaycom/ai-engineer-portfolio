@@ -64,6 +64,7 @@ Fastify service, which keeps the session cookie first-party and avoids CORS.
 |---|---|
 | `users` | Normalised email, bcrypt password hash, optional name, verification timestamp. |
 | `email_verification_tokens` | SHA-256 hashes of single-use tokens, expiry, consumption timestamp. |
+| `password_reset_tokens` | SHA-256 hashes of single-use reset tokens, expiry, consumption timestamp. |
 | `sessions` | SHA-256 hashes of opaque session tokens, expiry, IP, user agent. |
 | `cv_usage` | `(user_id, usage_date)` primary key with a bounded question counter. |
 | `audit_events` | Registration, verification, login, logout, and failed-login events. |
@@ -79,6 +80,8 @@ is applied through versioned, idempotent migrations (`PRAGMA user_version`).
 - Login is rejected until the email is verified.
 - Verification tokens are single-use; requesting a resend invalidates previous
   tokens.
+- Password reset tokens are single-use, expire after one hour, and a new request
+  invalidates earlier links. A successful reset revokes every session.
 - Unknown-email logins run a dummy bcrypt comparison to reduce timing leakage.
 
 ## AI provider abstraction

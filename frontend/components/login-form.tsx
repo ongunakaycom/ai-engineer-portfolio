@@ -132,6 +132,12 @@ export function LoginForm() {
       </button>
 
       <p className="text-center text-xs text-[var(--muted)]">
+        <Link href="/forgot-password" className="link-underline">
+          Forgot your password?
+        </Link>
+      </p>
+
+      <p className="text-center text-xs text-[var(--muted)]">
         No account yet?{" "}
         <Link href="/register" className="link-underline">
           Create one

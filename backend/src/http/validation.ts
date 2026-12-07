@@ -46,6 +46,15 @@ export const resendSchema = z.object({
   email: emailSchema,
 });
 
+export const forgotPasswordSchema = z.object({
+  email: emailSchema,
+});
+
+export const resetPasswordSchema = z.object({
+  token: z.string().trim().min(20).max(512),
+  password: passwordSchema,
+});
+
 export const questionSchema = z.object({
   question: z
     .string()

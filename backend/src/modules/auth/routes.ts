@@ -8,10 +8,12 @@ import {
   setSessionCookie,
 } from "../../http/session";
 import {
+  forgotPasswordSchema,
   loginSchema,
   parse,
   registerSchema,
   resendSchema,
+  resetPasswordSchema,
   verifySchema,
 } from "../../http/validation";
 
@@ -64,6 +66,29 @@ export function registerAuthRoutes(
         message:
           "If an unverified account exists for that address, a new verification email has been sent.",
       });
+    },
+  );
+
+  app.post(
+    "/api/auth/forgot-password",
+    { config: { rateLimit: { max: 5, timeWindow: "1 minute" } } },
+    async (request, reply) => {
+      const body = parse(forgotPasswordSchema, request.body);
+      await auth.requestPasswordReset(body.email);
+      return reply.code(202).send({
+        message:
+          "If an account exists for that address, a password reset email has been sent.",
+      });
+    },
+  );
+
+  app.post(
+    "/api/auth/reset-password",
+    { config: { rateLimit: { max: config.authRateLimitMax, timeWindow: "1 minute" } } },
+    async (request, reply) => {
+      const body = parse(resetPasswordSchema, request.body);
+      await auth.resetPassword(body.token, body.password, requestMeta(request));
+      return reply.send({ message: "Password updated. Sign in with your new password." });
     },
   );
 

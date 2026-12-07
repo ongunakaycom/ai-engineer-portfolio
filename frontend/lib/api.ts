@@ -1,10 +1,12 @@
 import type {
   ChatResponse,
   CvResponse,
+  ForgotPasswordResponse,
   HealthResponse,
   LoginResponse,
   QuotaSnapshot,
   RegisterResponse,
+  ResetPasswordResponse,
   SessionResponse,
   VerifyEmailResponse,
 } from "@portfolio/shared";
@@ -82,6 +84,18 @@ export const api = {
     request<{ message: string }>("/auth/resend-verification", {
       method: "POST",
       body: { email },
+    }),
+
+  forgotPassword: (email: string) =>
+    request<ForgotPasswordResponse>("/auth/forgot-password", {
+      method: "POST",
+      body: { email },
+    }),
+
+  resetPassword: (token: string, password: string) =>
+    request<ResetPasswordResponse>("/auth/reset-password", {
+      method: "POST",
+      body: { token, password },
     }),
 
   login: (email: string, password: string) =>
