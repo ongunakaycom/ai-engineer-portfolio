@@ -159,7 +159,7 @@ used by the runtime.
 ```env
 AI_PROVIDER=gemini
 GEMINI_API_KEY=<your-google-ai-studio-key>
-GEMINI_MODEL=gemini-2.5-flash
+GEMINI_MODEL=gemini-3.5-flash
 AI_TEMPERATURE=0.2
 AI_MAX_OUTPUT_TOKENS=900
 ```
@@ -218,13 +218,16 @@ EMAIL_DELIVERY_MODE=log   # local: verification link is printed and returned in 
 ```
 
 For real email, set `EMAIL_DELIVERY_MODE=smtp` and provide `SMTP_HOST`,
-`SMTP_PORT`, `SMTP_USER`, and `SMTP_PASS`. Production must use SMTP so users can
-complete verification. With Resend, use `SMTP_HOST=smtp.resend.com`,
-`SMTP_PORT=465`, `SMTP_SECURE=true`, `SMTP_USER=resend`, and an API key as
-`SMTP_PASS`; the sender domain in `EMAIL_FROM` must be verified in the Resend
-dashboard (DKIM/SPF DNS records) or Resend rejects the message. SMTP send
-failures are logged with the server response and reported to the user through
-the `emailDelivered` flag on the register response.
+`SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, and `SMTP_PASS`. Production must use
+SMTP so users can complete verification. With Google Workspace, use
+`SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, `SMTP_SECURE=false`,
+`SMTP_USER=info@ongunakay.com`, and a 16-character Google App Password as
+`SMTP_PASS`; the account must have 2-Step Verification enabled before an App
+Password can be created. Port 587 negotiates STARTTLS and the transport refuses
+to send if the upgrade is unavailable. `EMAIL_FROM` must use the same account as
+`SMTP_USER`, otherwise Google rejects the message. SMTP send failures are logged
+with the server response and reported to the user through the `emailDelivered`
+flag on the register response.
 
 ### 3. Run
 
@@ -268,12 +271,12 @@ The frontend proxies `/api/*` to `BACKEND_URL` (default `http://localhost:4000`)
 | `DISPOSABLE_EMAIL_EXTRA_DOMAINS` | empty | Extra blocked domains |
 | `AI_PROVIDER` | `gemini` | `gemini` or `vertex` |
 | `GEMINI_API_KEY` | empty | Gemini Developer API key |
-| `GEMINI_MODEL` | `gemini-2.5-flash` | Model ID |
+| `GEMINI_MODEL` | `gemini-3.5-flash` | Model ID |
 | `GOOGLE_CLOUD_PROJECT` | empty | Vertex AI project |
 | `GOOGLE_CLOUD_LOCATION` | `us-central1` | Vertex AI location |
 | `AI_TEMPERATURE` / `AI_MAX_OUTPUT_TOKENS` | `0.2` / `900` | Generation controls |
 | `EMAIL_DELIVERY_MODE` | `log` unless SMTP set | `smtp` or `log` |
-| `EMAIL_FROM` | portfolio sender | From address |
+| `EMAIL_FROM` | `Ongun Akay Portfolio <info@ongunakay.com>` | From address; must match `SMTP_USER` on Gmail |
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_SECURE` | empty / `587` / `false` | SMTP transport |
 | `SMTP_USER` / `SMTP_PASS` | empty | SMTP credentials |
 | `SIGNUP_NOTIFICATION_EMAIL` | `info@ongunakay.com` | Verified-signup notification recipient |
@@ -383,8 +386,14 @@ flyctl apps create ongunakay-portfolio-api
 flyctl volumes create portfolio_data --region fra --size 1 --app ongunakay-portfolio-api
 flyctl secrets set --app ongunakay-portfolio-api \
   GEMINI_API_KEY=<key> \
-  EMAIL_DELIVERY_MODE=smtp SMTP_HOST=<host> SMTP_PORT=587 \
-  SMTP_USER=<user> SMTP_PASS=<pass>
+  EMAIL_DELIVERY_MODE=smtp \
+  SMTP_HOST=smtp.gmail.com \
+  SMTP_PORT=587 \
+  SMTP_SECURE=false \
+  SMTP_USER=info@ongunakay.com \
+  SMTP_PASS=<google-app-password> \
+  EMAIL_FROM="Ongun Akay Portfolio <info@ongunakay.com>" \
+  SIGNUP_NOTIFICATION_EMAIL=info@ongunakay.com
 flyctl deploy --config fly.toml --ha=false --remote-only
 ```
 

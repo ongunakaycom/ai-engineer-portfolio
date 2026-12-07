@@ -37,14 +37,14 @@ const envSchema = z.object({
 
   AI_PROVIDER: z.enum(["gemini", "vertex"]).default("gemini"),
   GEMINI_API_KEY: optionalString,
-  GEMINI_MODEL: z.string().default("gemini-2.5-flash"),
+  GEMINI_MODEL: z.string().default("gemini-3.5-flash"),
   GOOGLE_CLOUD_PROJECT: optionalString,
   GOOGLE_CLOUD_LOCATION: z.string().default("us-central1"),
   AI_TEMPERATURE: z.coerce.number().min(0).max(1).default(0.2),
   AI_MAX_OUTPUT_TOKENS: z.coerce.number().int().min(128).max(4096).default(900),
 
   EMAIL_DELIVERY_MODE: z.enum(["smtp", "log"]).optional(),
-  EMAIL_FROM: z.string().default("Ongun Akay Portfolio <no-reply@ongunakay.com>"),
+  EMAIL_FROM: z.string().default("Ongun Akay Portfolio <info@ongunakay.com>"),
   SMTP_HOST: optionalString,
   SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
   SMTP_SECURE: booleanFromEnv(false),

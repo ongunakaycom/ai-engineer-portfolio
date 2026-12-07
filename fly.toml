@@ -11,10 +11,9 @@ primary_region = "fra"
   DATABASE_PATH = "/app/data/portfolio.db"
   TRUST_PROXY = "true"
   APP_ORIGIN = "https://ai-engineer-portfolio-plum.vercel.app"
-  ADDITIONAL_ALLOWED_ORIGINS = "https://ongunakay.com,https://www.ongunakay.com"
   SIGNUP_NOTIFICATION_EMAIL = "info@ongunakay.com"
-  EMAIL_FROM = "Ongun Akay Portfolio <no-reply@ongunakay.com>"
-  GEMINI_MODEL = "gemini-2.5-flash"
+  EMAIL_FROM = "Ongun Akay Portfolio <info@ongunakay.com>"
+  GEMINI_MODEL = "gemini-3.5-flash"
 
 [http_service]
   internal_port = 4000

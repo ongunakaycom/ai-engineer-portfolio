@@ -77,11 +77,17 @@ class SmtpEmailService implements EmailService {
         host: config.smtpHost,
         port: config.smtpPort,
         secure: config.smtpSecure,
+        // Port 587 is plaintext until STARTTLS is negotiated, so require the
+        // upgrade instead of silently falling back to an unencrypted session.
+        requireTLS: !config.smtpSecure,
         auth:
           config.smtpUser && config.smtpPass
             ? { user: config.smtpUser, pass: config.smtpPass }
             : undefined,
         tls: { minVersion: "TLSv1.2" },
+        connectionTimeout: 10_000,
+        greetingTimeout: 10_000,
+        socketTimeout: 20_000,
       });
   }
 

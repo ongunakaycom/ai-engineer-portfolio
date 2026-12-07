@@ -12,12 +12,12 @@ services:
       DATABASE_PATH: /app/data/portfolio.db
       TRUST_PROXY: "true"
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
-      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash}
       AI_PROVIDER: ${AI_PROVIDER:-gemini}
       GOOGLE_CLOUD_PROJECT: ${GOOGLE_CLOUD_PROJECT:-}
       GOOGLE_CLOUD_LOCATION: ${GOOGLE_CLOUD_LOCATION:-us-central1}
       EMAIL_DELIVERY_MODE: ${EMAIL_DELIVERY_MODE:-smtp}
-      EMAIL_FROM: ${EMAIL_FROM:-Ongun Akay Portfolio <no-reply@ongunakay.com>}
+      EMAIL_FROM: ${EMAIL_FROM:-Ongun Akay Portfolio <info@ongunakay.com>}
       SMTP_HOST: ${SMTP_HOST:-}
       SMTP_PORT: ${SMTP_PORT:-587}
       SMTP_SECURE: ${SMTP_SECURE:-false}

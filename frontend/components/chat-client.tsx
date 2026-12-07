@@ -224,7 +224,7 @@ export function ChatClient() {
         <div className="panel p-5">
           <p className="mono-label">Model</p>
           <p className="mt-2 font-mono text-xs text-[var(--cyan)]">
-            {answer?.model ?? "gemini-2.5-flash"}
+            {answer?.model ?? "gemini-3.5-flash"}
           </p>
           <p className="mt-2 text-[11px] leading-relaxed text-[var(--faint)]">
             Gemini is the default provider. Vertex AI can be enabled server-side without
