@@ -86,17 +86,6 @@ jobs:
         uses: github/codeql-action/init@v4
         with:
           languages: ${{ matrix.language }}
-          # Exclude build outputs and dependency directories from analysis.
-          paths-ignore: [
-            "dist",
-            ".next",
-            "node_modules",
-            "coverage",
-            "frontend/.next",
-            "frontend/node_modules",
-            "backend/dist",
-            "backend/node_modules",
-          ]
 
       - name: Autobuild
         uses: github/codeql-action/autobuild@v4
