@@ -8,6 +8,7 @@ node_modules/
 out/
 dist/
 build/
+.vite/
 *.tsbuildinfo
 next-env.d.ts
 

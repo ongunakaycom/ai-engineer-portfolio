@@ -11,10 +11,15 @@ on:
 permissions:
   contents: read
   security-events: write
+  actions: read
+
+concurrency:
+  group: security-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   secrets:
-    name: Secret scanning
+    name: Secret scanning (gitleaks)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -28,7 +33,7 @@ jobs:
             | tar -xz -C /usr/local/bin gitleaks
 
       - name: Scan git history
-        run: gitleaks detect --source . --verbose --redact --no-banner
+        run: gitleaks detect --source . --config .gitleaks.toml --verbose --redact --no-banner
 
   dependencies:
     name: Dependency audit
@@ -43,10 +48,14 @@ jobs:
           node-version: 22
           cache: npm
 
-      - name: Install dependencies
+      - name: Install dependencies (root)
         run: npm ci
 
-      - name: Production dependency audit
+      - name: Production dependency audit (root)
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Production dependency audit (backend)
+        working-directory: ./backend
         run: npm audit --omit=dev --audit-level=high
 
   codeql:
@@ -64,10 +73,30 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
       - name: Initialize CodeQL
         uses: github/codeql-action/init@v4
         with:
           languages: ${{ matrix.language }}
+          # Exclude build outputs and dependency directories from analysis.
+          paths-ignore: [
+            "dist",
+            ".next",
+            "node_modules",
+            "coverage",
+            "frontend/.next",
+            "frontend/node_modules",
+            "backend/dist",
+            "backend/node_modules",
+          ]
 
       - name: Autobuild
         uses: github/codeql-action/autobuild@v4
