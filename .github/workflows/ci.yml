@@ -14,8 +14,8 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  verify:
-    name: Lint, typecheck, test, build
+  frontend-ci:
+    name: Frontend CI (root)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -39,13 +39,45 @@ jobs:
         run: npm run secret:scan
 
       - name: Lint
-        run: npm run lint
+        run: npm run lint --workspace @portfolio/frontend
 
       - name: Typecheck
-        run: npm run typecheck
+        run: npm run typecheck --workspace @portfolio/frontend
 
       - name: Test
-        run: npm run test
+        run: npm test --workspace @portfolio/frontend
 
       - name: Build
-        run: npm run build
+        run: npm run build --workspace @portfolio/frontend
+
+  backend-ci:
+    name: Backend CI (/backend)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NODE_ENV: test
+      LOG_LEVEL: silent
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint --workspace @portfolio/backend
+
+      - name: Typecheck
+        run: npm run typecheck --workspace @portfolio/backend
+
+      - name: Test (sequential to avoid shared-state flakiness)
+        run: npm test --workspace @portfolio/backend -- --maxWorkers=1 --testTimeout=15000
+
+      - name: Build
+        run: npm run build --workspace @portfolio/backend
