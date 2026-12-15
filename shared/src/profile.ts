@@ -13,7 +13,7 @@ export const PROFILE = {
     "I design secure, resilient Google Cloud platforms and governed production AI systems — from Terraform foundations and zero-trust CI/CD to deterministic retrieval and measured LLM workloads.",
   summary:
     "Over a decade building and operating cloud platforms, secure software supply chains, and AI-enabled systems for high-traffic and regulated environments. I connect architecture, security, and economics: GCP landing zones, Terraform and policy-as-code foundations, zero-trust delivery, Kubernetes platforms, FinOps discipline, and governed LLM systems with measurable quality, cost, and latency.",
-  location: "Remote · Europe / Global",
+  location: "Valladolid, Spain",
   availability: "Open to senior architecture, platform security, and AI engineering engagements",
   email: "info@ongunakay.com",
   website: "https://ongunakay.com",
