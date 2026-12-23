@@ -34,15 +34,15 @@
     "test:mongo": "vitest run tests/mongo.test.ts"
   },
   "dependencies": {
-    "@fastify/cookie": "^11.1.5",
+    "@fastify/cookie": "^11.1.6",
     "@fastify/helmet": "^13.2.1",
     "@fastify/rate-limit": "^11.3.0",
     "@portfolio/shared": "*",
     "bcryptjs": "^3.0.3",
     "dotenv": "^18.0.10",
-    "fastify": "^5.12.8",
-    "mongodb": "^7.10.0",
-    "nodemailer": "^10.6.3",
+    "fastify": "^5.12.10",
+    "mongodb": "^7.10.1",
+    "nodemailer": "^10.6.8",
     "zod": "^4.6.5"
   },
   "devDependencies": {
