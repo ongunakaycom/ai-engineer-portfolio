@@ -105,6 +105,7 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
       request.url.startsWith("/api/chat")
     ) {
       reply.header("cache-control", "no-store");
+      reply.header("x-robots-tag", "noindex, nofollow");
     }
   });
 
@@ -148,6 +149,8 @@ export async function buildApp(options: BuildAppOptions = {}): Promise<FastifyIn
   });
 
   app.get("/api/cv", async (_request, reply) => {
+    reply.header("cache-control", "public, max-age=300, s-maxage=3600");
+    reply.header("x-robots-tag", "index, follow");
     return reply.send({
       profile: {
         name: PROFILE.name,

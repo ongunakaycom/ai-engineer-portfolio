@@ -3,6 +3,7 @@ import { AuthShell } from "@/components/auth-shell";
 import { ResetPasswordForm } from "@/components/reset-password-form";
 
 export const metadata = {
+  robots: { index: false, follow: false },
   title: "Reset password",
   description: "Choose a new password for your portfolio account.",
 };

@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import {
   AI_SYSTEM_FLOW,
@@ -16,6 +17,10 @@ const capabilityIcons: Record<string, IconName> = {
   shield: "shield",
   spark: "spark",
   code: "code",
+};
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
 };
 
 export default function HomePage() {

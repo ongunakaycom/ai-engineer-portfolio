@@ -2,6 +2,7 @@ import { AuthShell } from "@/components/auth-shell";
 import { ForgotPasswordForm } from "@/components/forgot-password-form";
 
 export const metadata = {
+  robots: { index: false, follow: false },
   title: "Forgot password",
   description: "Request a single-use link to reset your portfolio account password.",
 };

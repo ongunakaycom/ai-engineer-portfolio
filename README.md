@@ -67,10 +67,10 @@ More detail: [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) and
 ```text
 .
 ├── frontend/                 # Next.js 16 portfolio + authenticated chat UI
-│   ├── app/                  # Pages, metadata, sitemap, robots, error boundary
-│   ├── components/           # Design system, auth-aware header, chat client
-│   ├── lib/                  # API client, formatting, validation
-│   └── tests/                # Unit tests for client-side logic
+│   ├── app/                  # Pages, metadata, sitemap, robots, llms.txt, llms-full.txt
+│   ├── components/           # Design system, auth-aware header, chat client, JSON-LD
+│   ├── lib/                  # API client, formatting, validation, SEO/GEO builders
+│   └── tests/                # Unit tests for client-side logic and SEO helpers
 ├── backend/                  # Fastify 5 API
 │   ├── src/
 │   │   ├── modules/auth/     # Registration, verification, login, sessions
@@ -87,9 +87,35 @@ More detail: [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) and
 ├── scripts/                  # Repository secret scanner
 ├── docs/                     # Architecture notes
 ├── .github/workflows/        # CI and security pipelines
+├── AGENTS.md                 # Monorepo agent rules and verification gate
 ├── SECURITY.md
 └── README.md
 ```
+
+---
+
+## Agent, SEO & GEO discovery
+
+The public site is built to be readable by search and answer engines while
+keeping account flows private. Content derives from `@portfolio/shared` and the
+canonical origin defaults to `https://ai-engineer-portfolio-plum.vercel.app`
+(override with `NEXT_PUBLIC_SITE_URL` if a custom domain is attached later).
+
+| Surface | Purpose |
+|---|---|
+| `/llms.txt` | Concise Markdown profile, canonical endpoints, capabilities, and project index for LLM crawlers |
+| `/llms-full.txt` | Full Markdown CV, working principles, project catalog, and contact details |
+| `/api/cv` | Public structured CV JSON with `Cache-Control: public` and `X-Robots-Tag: index, follow` |
+| `/robots.txt` | Allows `/`, `/llms.txt`, `/llms-full.txt`, and `/api/cv` for standard and AI crawlers; blocks `/api/auth/`, `/api/chat`, and auth screens |
+| `/sitemap.xml` | Canonical public routes plus `/llms.txt` and `/llms-full.txt` (no noindex auth pages) |
+| JSON-LD `@graph` | `Person`, `WebSite`, `ProfilePage`, and `SoftwareSourceCode` nodes rendered in the root layout |
+| Meta | OpenGraph, Twitter card, keywords, country-only geographic tags (`geo.region: ES`, `geo.placename: Spain`) |
+| HTTP headers | `Link` discovery headers on `/`; `X-Robots-Tag: noindex, nofollow` on `/api/auth/*` and `/api/chat*` |
+
+Auth screens (`/login`, `/register`, `/verify`, `/forgot-password`,
+`/reset-password`) are marked `noindex, nofollow`. Workspace-specific agent
+rules live in `frontend/AGENTS.md` and `backend/AGENTS.md`; run
+`npm run verify` before any PR.
 
 ---
 
@@ -286,7 +312,7 @@ The frontend proxies `/api/*` to `BACKEND_URL` (default `http://localhost:4000`)
 | Variable | Default | Purpose |
 |---|---|---|
 | `BACKEND_URL` | `http://localhost:4000` | Server-side rewrite target |
-| `NEXT_PUBLIC_SITE_URL` | `https://ai-engineer-portfolio-plum.vercel.app` | Canonical URL, sitemap, metadata |
+| `NEXT_PUBLIC_SITE_URL` | `https://ai-engineer-portfolio-plum.vercel.app` | Canonical URL, sitemap, LLM discovery files, metadata |
 
 ---
 
@@ -325,7 +351,7 @@ unverified/forbidden origin, `409` existing account, `422` disposable email,
 npm run secret:scan   # tracked-file credential scan
 npm run lint          # ESLint across workspaces
 npm run typecheck     # TypeScript across workspaces
-npm run test          # 33 backend + 17 frontend tests
+npm run test          # backend Fastify inject tests + frontend Vitest tests
 npm run build         # tsup backend + Next.js production build
 npm run verify        # all of the above in order
 ```

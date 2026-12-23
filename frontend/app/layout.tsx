@@ -3,55 +3,75 @@ import type { ReactNode } from "react";
 import { PROFILE } from "@portfolio/shared";
 import "./globals.css";
 import { AuthProvider } from "@/components/auth-provider";
+import { JsonLd } from "@/components/json-ld";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { getSiteUrl } from "@/lib/seo";
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://ai-engineer-portfolio-plum.vercel.app";
+const siteUrl = getSiteUrl();
+const siteName = `${PROFILE.name} — Cloud, DevSecOps & AI Systems`;
+const titleDefault = `${PROFILE.name} | Senior Cloud, DevSecOps & AI Systems Architect`;
 const description =
-  "Portfolio of Ongun Akay — Senior Cloud, DevSecOps & AI Systems Architect / Engineer. Secure cloud platforms, zero-trust delivery, and production AI systems.";
+  "Production Cloud, DevSecOps & AI Systems Portfolio by Ongun Akay. Featuring Terraform IaC, zero-trust CI/CD, and an authenticated Groq-powered RAG assistant grounded in his CV.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: `${PROFILE.name} — Senior Cloud, DevSecOps & AI Systems Architect`,
+    default: titleDefault,
     template: `%s | ${PROFILE.name}`,
   },
   description,
-  keywords: [
-    "Cloud Architect",
-    "DevSecOps Engineer",
-    "AI Systems Architect",
-    "Platform Engineering",
-    "Site Reliability Engineering",
-    "Kubernetes",
-    "Terraform",
-    "Zero Trust",
-    "Groq",
-    "Retrieval-Augmented Generation",
-    "Ongun Akay",
-  ],
+  applicationName: `${PROFILE.name} AI Systems Portfolio`,
   authors: [{ name: PROFILE.name, url: PROFILE.website }],
   creator: PROFILE.name,
-  alternates: { canonical: "/" },
+  publisher: PROFILE.name,
+  keywords: [
+    "Ongun Akay",
+    "Senior Cloud Architect",
+    "DevSecOps Engineer",
+    "AI Systems Architect",
+    "Production RAG Engineering",
+    "Platform Engineering",
+    "Google Cloud Architect",
+    "Terraform IaC",
+    "Keyless OIDC CI/CD",
+    "Zero Trust",
+    "Groq LLM",
+    "Fastify Next.js Monorepo",
+    "Retrieval-Augmented Generation",
+  ],
   openGraph: {
     type: "website",
-    url: siteUrl,
-    siteName: PROFILE.name,
-    title: `${PROFILE.name} — Senior Cloud, DevSecOps & AI Systems Architect`,
-    description,
     locale: "en_US",
+    url: `${siteUrl}/`,
+    siteName,
+    title: titleDefault,
+    description,
   },
   twitter: {
     card: "summary_large_image",
-    title: `${PROFILE.name} — Senior Cloud, DevSecOps & AI Systems Architect`,
+    title: titleDefault,
     description,
   },
   robots: {
     index: true,
     follow: true,
-    googleBot: { index: true, follow: true, "max-image-preview": "large" },
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+    },
   },
   category: "technology",
+  other: {
+    // Country-only geographic metadata (matches the public profile location policy).
+    "geo.region": "ES",
+    "geo.placename": PROFILE.location,
+    "content-language": "en",
+    "ai-content-declaration": "human-authored-portfolio-with-grounded-rag",
+    "llms-txt": `${siteUrl}/llms.txt`,
+  },
 };
 
 export const viewport: Viewport = {
@@ -62,25 +82,10 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
-  const personJsonLd = {
-    "@context": "https://schema.org",
-    "@type": "Person",
-    name: PROFILE.name,
-    url: PROFILE.website,
-    email: PROFILE.email,
-    jobTitle: PROFILE.title,
-    description: PROFILE.summary,
-    sameAs: [PROFILE.github, PROFILE.linkedin],
-    knowsAbout: PROFILE.knowsAbout,
-  };
-
   return (
     <html lang="en">
       <head>
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(personJsonLd) }}
-        />
+        <JsonLd />
       </head>
       <body>
         <AuthProvider>

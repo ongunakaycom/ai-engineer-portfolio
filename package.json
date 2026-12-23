@@ -2,7 +2,25 @@
   "name": "ai-engineer-portfolio",
   "version": "2.0.0",
   "private": true,
-  "description": "Production-grade portfolio and CV RAG platform for a Senior Cloud, DevSecOps & AI Systems Architect / Engineer.",
+  "description": "Production Cloud, DevSecOps & AI Systems portfolio and authenticated grounded CV RAG platform (Next.js 16, Fastify 5, Groq, MongoDB).",
+  "author": "Ongun Akay <info@ongunakay.com> (https://ongunakay.com)",
+  "homepage": "https://ai-engineer-portfolio-plum.vercel.app",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ongunakaycom/ai-engineer-portfolio.git"
+  },
+  "keywords": [
+    "ai-systems-architect",
+    "cloud-architect",
+    "devsecops",
+    "rag-pipeline",
+    "groq",
+    "nextjs",
+    "fastify",
+    "mongodb",
+    "typescript-monorepo",
+    "agent-ready"
+  ],
   "workspaces": [
     "shared",
     "backend",
