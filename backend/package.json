@@ -4,6 +4,21 @@
   "private": true,
   "description": "Fastify 5 API for authentication, CV RAG orchestration, atomic quotas, and abuse controls.",
   "author": "Ongun Akay <info@ongunakay.com> (https://ongunakay.com)",
+  "contributors": [
+    {
+      "name": "Ongun Akay",
+      "email": "info@ongunakay.com",
+      "url": "https://ongunakay.com"
+    }
+  ],
+  "maintainers": [
+    {
+      "name": "Ongun Akay",
+      "email": "info@ongunakay.com",
+      "url": "https://ongunakay.com"
+    }
+  ],
+  "license": "MIT",
   "homepage": "https://ai-engineer-portfolio-plum.vercel.app",
   "repository": {
     "type": "git",

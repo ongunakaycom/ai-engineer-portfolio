@@ -87,6 +87,7 @@ More detail: [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) and
 ├── scripts/                  # Repository secret scanner
 ├── docs/                     # Architecture notes
 ├── .github/workflows/        # CI and security pipelines
+├── .github/CODEOWNERS        # Repository ownership — Ongun Akay (@ongunakaycom)
 ├── AGENTS.md                 # Monorepo agent rules and verification gate
 ├── SECURITY.md
 └── README.md

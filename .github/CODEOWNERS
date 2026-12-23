@@ -1,0 +1,18 @@
+# Repository ownership — Ongun Akay (@ongunakaycom)
+# Default owner for every file and directory in this repository.
+* @ongunakaycom
+
+# Critical ownership areas
+/.github/ @ongunakaycom
+/.github/workflows/ @ongunakaycom
+/backend/ @ongunakaycom
+/frontend/ @ongunakaycom
+/shared/ @ongunakaycom
+/infra/ @ongunakaycom
+/scripts/ @ongunakaycom
+/docs/ @ongunakaycom
+/package.json @ongunakaycom
+/package-lock.json @ongunakaycom
+/SECURITY.md @ongunakaycom
+/LICENSE @ongunakaycom
+/AGENTS.md @ongunakaycom

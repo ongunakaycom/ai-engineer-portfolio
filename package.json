@@ -4,6 +4,21 @@
   "private": true,
   "description": "Production Cloud, DevSecOps & AI Systems portfolio and authenticated grounded CV RAG platform (Next.js 16, Fastify 5, Groq, MongoDB).",
   "author": "Ongun Akay <info@ongunakay.com> (https://ongunakay.com)",
+  "contributors": [
+    {
+      "name": "Ongun Akay",
+      "email": "info@ongunakay.com",
+      "url": "https://ongunakay.com"
+    }
+  ],
+  "maintainers": [
+    {
+      "name": "Ongun Akay",
+      "email": "info@ongunakay.com",
+      "url": "https://ongunakay.com"
+    }
+  ],
+  "license": "MIT",
   "homepage": "https://ai-engineer-portfolio-plum.vercel.app",
   "repository": {
     "type": "git",
