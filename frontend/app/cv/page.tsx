@@ -4,6 +4,7 @@ import { CvPrintButton } from "@/components/cv-print-button";
 import { Icon } from "@/components/icons";
 
 export const metadata = {
+  alternates: { canonical: "/cv" },
   title: "CV",
   description:
     "Full CV of Ongun Akay — Senior Cloud, DevSecOps & AI Systems Architect / Engineer. Cloud architecture, platform security, and production AI systems.",

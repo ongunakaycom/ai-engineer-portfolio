@@ -2,6 +2,7 @@
 Briefly describe the change and the issue it resolves.
 
 ## Checklist
+- [ ] `npm run verify` passes end to end (`secret:scan`, `lint`, `typecheck`, `test`, `build`)
 - [ ] Lint passes (`npm run lint`)
 - [ ] Typecheck passes (`npm run typecheck`)
 - [ ] Tests pass (`npm test`)
@@ -10,7 +11,8 @@ Briefly describe the change and the issue it resolves.
 - [ ] No new secrets, API keys, tokens, or MongoDB URIs in tracked files
 - [ ] `.env` / `.env.local` / `.env.*.local` left untracked (only `.env.example` committed)
 - [ ] UI layout, RAG chat, and Vercel deployment config unchanged (or intentionally updated)
-- [ ] Related tests added/updated for changed backend paths
+- [ ] Related tests added/updated for changed backend/frontend paths
+- [ ] If SEO/GEO/agent discovery changed, `/llms.txt`, `/llms-full.txt`, JSON-LD, robots, and sitemap stay derived from `@portfolio/shared`
 
 ## Security / environment check
 - [ ] I did not commit real credentials (`GROQ_API_KEY`, `SMTP_PASS`, `MONGODB_URI`, etc.)

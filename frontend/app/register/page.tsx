@@ -4,6 +4,7 @@ import { Icon } from "@/components/icons";
 import { RegisterForm } from "@/components/register-form";
 
 export const metadata = {
+  robots: { index: false, follow: false },
   title: "Create account",
   description:
     "Create a verified account to ask grounded questions about Ongun Akay's CV. Disposable email domains are blocked.",

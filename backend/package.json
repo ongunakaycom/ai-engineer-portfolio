@@ -2,7 +2,24 @@
   "name": "@portfolio/backend",
   "version": "2.0.0",
   "private": true,
-  "description": "Fastify API for authentication, CV RAG orchestration, quotas, and abuse controls.",
+  "description": "Fastify 5 API for authentication, CV RAG orchestration, atomic quotas, and abuse controls.",
+  "author": "Ongun Akay <info@ongunakay.com> (https://ongunakay.com)",
+  "homepage": "https://ai-engineer-portfolio-plum.vercel.app",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ongunakaycom/ai-engineer-portfolio.git",
+    "directory": "backend"
+  },
+  "keywords": [
+    "fastify",
+    "typescript",
+    "rag",
+    "groq",
+    "mongodb",
+    "authentication",
+    "quota",
+    "agent-ready"
+  ],
   "type": "module",
   "main": "dist/server.js",
   "scripts": {

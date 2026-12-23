@@ -29,6 +29,7 @@ const engagementModels = [
 ];
 
 export const metadata = {
+  alternates: { canonical: "/about" },
   title: "About",
   description:
     "How Ongun Akay approaches cloud architecture, DevSecOps, and production AI systems: security as a design constraint, measured operations, and safe defaults.",

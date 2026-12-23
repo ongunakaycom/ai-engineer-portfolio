@@ -29,6 +29,18 @@ const securityHeaders = [
     : []),
 ];
 
+// Machine-readable discovery links for crawlers and agent fetchers.
+const discoveryHeaders = [
+  {
+    key: "Link",
+    value: [
+      `</llms.txt>; rel="describedby"; type="text/plain"`,
+      `</llms-full.txt>; rel="describedby"; type="text/plain"`,
+      `</api/cv>; rel="alternate"; type="application/json"`,
+    ].join(", "),
+  },
+];
+
 const nextConfig: NextConfig = {
   output: "standalone",
   poweredByHeader: false,
@@ -43,7 +55,10 @@ const nextConfig: NextConfig = {
     ];
   },
   async headers() {
-    return [{ source: "/(.*)", headers: securityHeaders }];
+    return [
+      { source: "/(.*)", headers: securityHeaders },
+      { source: "/", headers: discoveryHeaders },
+    ];
   },
 };
 

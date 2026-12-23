@@ -2,7 +2,24 @@
   "name": "@portfolio/frontend",
   "version": "2.0.0",
   "private": true,
-  "description": "Next.js portfolio UI with authenticated Chat with My CV.",
+  "description": "Next.js 16 portfolio UI with SEO/GEO metadata, llms.txt discovery, and authenticated grounded Chat with My CV.",
+  "author": "Ongun Akay <info@ongunakay.com> (https://ongunakay.com)",
+  "homepage": "https://ai-engineer-portfolio-plum.vercel.app",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ongunakaycom/ai-engineer-portfolio.git",
+    "directory": "frontend"
+  },
+  "keywords": [
+    "portfolio",
+    "nextjs",
+    "react",
+    "seo",
+    "geo",
+    "llms-txt",
+    "rag",
+    "agent-ready"
+  ],
   "scripts": {
     "dev": "next dev -p 3000",
     "build": "next build",

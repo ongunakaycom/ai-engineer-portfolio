@@ -27,6 +27,7 @@ const accessItems: Array<{ icon: IconName; title: string; body: string }> = [
 ];
 
 export const metadata = {
+  robots: { index: false, follow: false },
   title: "Sign in",
   description: "Sign in to use the authenticated Chat with My CV assistant.",
 };

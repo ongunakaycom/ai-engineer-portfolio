@@ -1,6 +1,7 @@
 import { ChatClient } from "@/components/chat-client";
 
 export const metadata = {
+  alternates: { canonical: "/chat" },
   title: "Chat with My CV",
   description:
     "Ask grounded questions about Ongun Akay's cloud, DevSecOps, and AI systems experience. Verified users get three questions per day.",

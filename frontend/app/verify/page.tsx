@@ -3,6 +3,7 @@ import { AuthShell } from "@/components/auth-shell";
 import { VerifyEmailClient } from "@/components/verify-email-client";
 
 export const metadata = {
+  robots: { index: false, follow: false },
   title: "Verify email",
   description: "Confirm your email address to activate your portfolio account.",
 };

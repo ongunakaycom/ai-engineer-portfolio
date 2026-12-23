@@ -12,7 +12,8 @@ const categories = [
 ] as const;
 
 export const metadata = {
-  title: "Projects — Cloud, DevSecOps & AI Systems | Ongun Akay",
+  alternates: { canonical: "/projects" },
+  title: "Projects — Cloud, DevSecOps & AI Systems",
   description:
     "Selected projects by Ongun Akay: AI agents, RAG systems, cloud-native platforms, and engineered systems with measurable results.",
 };
