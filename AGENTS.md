@@ -12,6 +12,16 @@ Production TypeScript monorepo for **Ongun Akay — Senior Cloud, DevSecOps & AI
 - `infra/`: Dockerfiles and Docker Compose stack.
 - `scripts/`: Custom tracked-file secret scanner (`npm run secret:scan`).
 
+## Git & Pull Request Workflow (Hard Rule)
+
+Enterprise branch protection is active on `main`: direct pushes and force pushes are rejected for everyone, including admins/repository owners.
+
+1. **Never commit or push directly to `main`.** Create a feature/fix branch (`feat/...`, `fix/...`, `chore/...`, `docs/...`).
+2. **Open a pull request** for every change, including docs, metadata, and CI tweaks.
+3. **Wait for all required checks to pass** — `Frontend CI (root)`, `Backend CI (/backend)`, and `CodeQL analysis (javascript-typescript)` — plus run `npm run verify` locally.
+4. **Merge only through the PR** (merge, squash, or rebase) once green. Do not bypass checks, dismiss failures, or use admin overrides; the ruleset has no bypass actors.
+5. Keep PR scope focused and fill in `.github/PULL_REQUEST_TEMPLATE.md`.
+
 ## Mandatory Verification Gate
 
 Before finishing any task or opening a PR, run the full verification pipeline from the root:

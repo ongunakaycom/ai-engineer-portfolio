@@ -2,6 +2,8 @@
 Briefly describe the change and the issue it resolves.
 
 ## Checklist
+- [ ] Branch created off `main` — no direct pushes to `main` (PR-only hard rule)
+- [ ] All required status checks green after the latest push (`Frontend CI (root)`, `Backend CI (/backend)`, `CodeQL analysis (javascript-typescript)`)
 - [ ] `npm run verify` passes end to end (`secret:scan`, `lint`, `typecheck`, `test`, `build`)
 - [ ] Lint passes (`npm run lint`)
 - [ ] Typecheck passes (`npm run typecheck`)
